@@ -1,7 +1,7 @@
 /** Pastel butterflies: the pistol breaks up into a swarm of them, and a few always fly around the flowers. */
 import * as THREE from 'three';
 import type { Frame } from '../timeline';
-import { WHIRL } from './pistol';
+import { WHIRL } from './weapon';
 
 /** Places one point of a butterfly. `flap` is the angle of the wings; the body points along `ahead`. */
 const WINGS = /* glsl */ `
@@ -111,13 +111,14 @@ export function createButterflies(shared: Record<string, THREE.IUniform>) {
     return m;
   };
   const swarm = make(SWARM), few = make(FEW);
-  const fill = (m: THREE.Mesh, home: Float32Array, dice: Float32Array) => {
+  const fill = (m: THREE.Mesh, home: Float32Array, dice: Float32Array, piece?: Float32Array) => {
     const g = wings();
     m.geometry.dispose();
     m.geometry = g;
     g.instanceCount = home.length / 3;
     g.setAttribute('home', new THREE.InstancedBufferAttribute(home, 3));
     g.setAttribute('dice', new THREE.InstancedBufferAttribute(dice, 4));
+    if (piece) g.setAttribute('piece', new THREE.InstancedBufferAttribute(piece, 1));
   };
   fill(few, new Float32Array(HOMES.flat()), Float32Array.from({ length: HOMES.length * 4 }, (_, i) => Math.abs((Math.sin(i * 127.1 + 3) * 43758.5453) % 1)));
   const LONG = 26, count = HOMES.length * LONG, dust = new THREE.BufferGeometry(), paths = few.geometry;
@@ -133,7 +134,7 @@ export function createButterflies(shared: Record<string, THREE.IUniform>) {
   return {
     objects: [swarm, few, trails],
     /** gives every butterfly of the swarm a place on the pistol */
-    setHomes: (home: Float32Array, dice: Float32Array) => fill(swarm, home, dice),
+    setHomes: (home: Float32Array, dice: Float32Array, piece: Float32Array) => fill(swarm, home, dice, piece),
     update(f: Frame, seconds: number) {
       uniforms.uSeconds.value = seconds;
       uniforms.uPulse.value = f.pulse;

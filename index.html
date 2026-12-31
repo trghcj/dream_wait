@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="A midnight garden by the sea, where a futuristic rifle floats together piece by piece and breaks up into pastel butterflies under the moon.">
+<meta name="description" content="A midnight garden by the sea, where five futuristic weapons float together piece by piece and break up into pastel butterflies under the moon.">
 <meta name="theme-color" content="#1a1440">
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
 <title>Dreams wait</title>
 </head>
 <body>
-<canvas id="scene" role="img" aria-label="A futuristic olive and black rifle in the air over a moonlit beach, with pastel butterflies, flowers, pines, jagged mountains and a far city"></canvas>
+<canvas id="scene" role="img" aria-label="A futuristic weapon floating in pieces and as a whole over a moonlit beach, with pastel butterflies, flowers, pines, jagged mountains and a far city"></canvas>
 <img id="still" src="data:," alt="A futuristic olive and black rifle in the air over a moonlit beach, with pastel butterflies, flowers, pines, jagged mountains and a far city" hidden>
 <p id="unsupported" hidden>Your browser can't show the 3D scene. Try an up-to-date Chrome, Edge, Safari or Firefox.</p>
 <header>
@@ -25,6 +25,16 @@
   <p>A midnight garden by the sea</p>
 </header>
 
+<fieldset id="weapons" hidden><legend>Choose a weapon</legend></fieldset>
+<div id="view" role="group" aria-label="View" hidden>
+  <div class="zoom">
+    <button type="button" data-do="in" aria-label="Zoom in" title="Zoom in (+)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+    <button type="button" data-do="out" aria-label="Zoom out" title="Zoom out (−)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+    <button type="button" data-do="reset" aria-label="Reset view" title="Reset view (0)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v5h5M5.6 10A7.5 7.5 0 1 1 4.5 14"/></svg></button>
+  </div>
+  <button type="button" data-do="weapon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12C5 7.5 8.3 5.5 12 5.5s7 2 9.5 6.5c-2.5 4.5-5.8 6.5-9.5 6.5s-7-2-9.5-6.5Z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M4 20 20 4"/></svg><span></span></button>
+  <button type="button" data-do="menu" aria-controls="weapons"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="5" height="10" rx="1.5"/><rect x="9.5" y="7" width="5" height="10" rx="1.5"/><rect x="16" y="7" width="5" height="10" rx="1.5"/><path class="slash" d="M4 20 20 4"/></svg><span></span></button>
+</div>
 <audio id="audio" preload="auto"></audio>
 <script type="module" src="./src/main.ts"></script>
 </body>

@@ -1,12 +1,12 @@
 import { describe, expect, test } from 'vitest';
-import { frameAt, LOOP_BEATS, SNAPS, type Frame, type Vec3 } from '../src/timeline';
+import { adrift, frameAt, LOOP_BEATS, SNAPS, type Frame, type Vec3 } from '../src/timeline';
 
 const PARTS = ['slide', 'barrel', 'spring', 'frame', 'magazine'] as const;
 const dist = (v: Vec3) => Math.hypot(...v);
 
 /** Every value that is always visible. splash and wave are left out: they are progress, unseen at both 0 and 1. */
 function flatten(f: Frame): number[] {
-  return [...f.pistol.position, ...f.pistol.rotation, ...PARTS.flatMap((p) => f.parts[p]), ...Object.values(f.adrift),
+  return [...f.pistol.position, ...f.pistol.rotation, ...PARTS.flatMap((p) => f.parts[p]), ...[4, 5, 6, 7, 8].map((on) => adrift(f, on)),
     f.dissolve, f.sky, f.tent, f.bloom, f.camera.azimuth, f.camera.elevation, f.camera.distance];
 }
 
@@ -24,7 +24,8 @@ describe('the loop', () => {
   test('never jumps', () => {
     for (let b = 0; b < 18; b += 0.01) {
       const p = flatten(frameAt(b)), q = flatten(frameAt(b + 0.01));
-      p.forEach((v, i) => expect(Math.abs(q[i] - v), `value ${i} at beat ${b.toFixed(2)}`).toBeLessThan(0.15));
+      const jumps = p.map((v, i) => Math.abs(q[i] - v)), worst = jumps.findIndex((j) => !(j < 0.15));
+      expect(worst, `value ${worst} at beat ${b.toFixed(2)} jumps by ${jumps[worst]}`).toBe(-1);
     }
   });
 });
@@ -50,12 +51,18 @@ describe('the parts', () => {
     expect(dist(at(8).magazine)).toBeCloseTo(0, 5);
   });
   test('the smaller pieces float in one after another, and all are home by beat 8', () => {
-    const joins = { muzzle: 4, hand: 4, plates: 5, beam: 6, optic: 7, rest: 8 } as const;
-    for (const [name, on] of Object.entries(joins) as [keyof typeof joins, number][]) {
-      expect(frameAt(1).adrift[name]).toBe(0);
-      expect(frameAt(on - 1.2).adrift[name], name).toBeGreaterThan(0.6);
-      for (const b of [on, 9, 13, 17]) expect(frameAt(b).adrift[name], name).toBe(0);
+    for (const on of [4, 5, 6, 7, 8]) {
+      expect(adrift(frameAt(1), on)).toBe(0);
+      expect(adrift(frameAt(on - 1.2), on)).toBeGreaterThan(0.6);
+      for (const b of [on, 9, 13, 17]) expect(adrift(frameAt(b), on)).toBe(0);
     }
+  });
+  test('a new weapon starts in pieces in the air, and goes on like any other', () => {
+    const f = frameAt(1.7, true);
+    expect(f.pistol.position[1]).toBeGreaterThan(2.2);
+    expect(adrift(f, 4)).toBe(1);
+    expect(dist(f.parts.slide)).toBeGreaterThan(0.8);
+    for (let b = 3.1; b < 9; b += 0.1) expect(flatten(frameAt(b, true))).toEqual(flatten(frameAt(b)));
   });
   test('sparks fly where and when something clicks in', () => {
     for (const b of SNAPS) {

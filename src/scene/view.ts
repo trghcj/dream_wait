@@ -17,12 +17,26 @@ export interface View {
   tan: number;
 }
 
-/** `covered` is the height in pixels hidden behind the music bar: the view zooms out and moves up to clear it. */
-export function aim(camera: PerspectiveCamera, at: Frame['camera'], width: number, height: number, covered: number): View {
-  const { azimuth, elevation, distance } = at, aspect = width / height;
-  const wide = Math.max(Math.tan((FOV * Math.PI) / 360), HALF_WIDTH / (REST * aspect));
+/** the painting ends 1.39 to each side, and the loop turns the camera by up to 0.4 */
+const EDGE = 1.36, TURNS = 0.4;
+
+/** in no direction the camera comes nearer than this by zooming: the first reeds stand at 5.6 */
+const NEAREST = 6;
+
+/** The view for a window and a zoom, without the place of the camera. `side` is how far it may turn away before the painting ends. */
+export function lens(width: number, height: number, covered: number, zoom = 1): View & { side: number } {
+  const aspect = width / height, wide = Math.max(Math.tan((FOV * Math.PI) / 360), HALF_WIDTH / (REST * aspect));
   const free = Math.max(height * 0.3, height - covered);
-  const tan = covered > 0 ? Math.max(wide, (TALL * height) / (free * 2 * REST)) : wide;
+  const plain = covered > 0 ? Math.max(wide, (TALL * height) / (free * 2 * REST)) : wide, squeeze = Math.min(2.1, Math.max(1, 0.5 / (wide * aspect)));
+  const widest = Math.max(plain, Math.tan(Math.max(0, EDGE / squeeze - TURNS)) / aspect), tan = Math.min(widest, plain * zoom ** -0.75);
+  return { tan, squeeze, side: EDGE / squeeze - Math.atan(tan * aspect) };
+}
+
+/** `covered` is the height in pixels hidden behind the music bar: the view zooms out and moves up to clear it.
+ * `zoom` above 1 goes closer. The camera moves along its line of sight; the painted land is too far away to grow from that, so the lens narrows as well. */
+export function aim(camera: PerspectiveCamera, at: Frame['camera'], width: number, height: number, covered: number, zoom = 1): View {
+  const { azimuth, elevation } = at, aspect = width / height, distance = Math.max(at.distance * zoom ** -0.4, Math.min(NEAREST, at.distance));
+  const { tan, squeeze } = lens(width, height, covered, zoom);
   const pixels = height / (2 * tan * REST);                      // for one unit at the pistol
   const lift = covered > 0 ? Math.max(0, covered / 2 - (MIDDLE - TARGET_Y) * pixels) : 0;
   camera.fov = (Math.atan(tan) * 360) / Math.PI;
@@ -31,5 +45,5 @@ export function aim(camera: PerspectiveCamera, at: Frame['camera'], width: numbe
   camera.lookAt(0, TARGET_Y, 0);
   camera.setViewOffset(width, height, 0, lift, width, height);    // also updates the projection
   camera.updateMatrixWorld();
-  return { tan, squeeze: Math.min(2.1, Math.max(1, 0.5 / (wide * aspect))) };
+  return { tan, squeeze };
 }

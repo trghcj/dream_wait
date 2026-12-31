@@ -96,6 +96,14 @@ export async function createSky(small: boolean) {
   const image = await new THREE.ImageBitmapLoader()
     .setOptions({ imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none', ...(small ? { resizeWidth: 2048, resizeHeight: 768, resizeQuality: 'high' } : {}) })
     .loadAsync('./panorama.webp');
+  // the outline of the land: for each direction, the highest place that is not sky
+  const small_ = Object.assign(document.createElement('canvas'), { width: 1024, height: 768 }), pen = small_.getContext('2d', { willReadFrequently: true })!;
+  pen.drawImage(image, 0, 0, 1024, 768);
+  const seen = pen.getImageData(0, 0, 1024, 768).data;
+  const ridges = Array.from({ length: 1024 }, (_, x) => {
+    for (let y = 767; y >= 0; y--) if (seen[(y * 1024 + x) * 4 + 3] < 250) return ((y + 1) / 768) ** 2 * (Math.PI / 3);        // the picture is stored upside down
+    return 0;
+  });
   const picture = new THREE.Texture(image);
   Object.assign(picture, { flipY: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, anisotropy: 4, needsUpdate: true });
   const corners = [0, 1, 2, 3].map(() => new THREE.Vector3());
@@ -105,6 +113,7 @@ export async function createSky(small: boolean) {
   mesh.renderOrder = -10;
   return {
     mesh, texture: picture as THREE.Texture,
+    ridge(az: number) { return ridges[Math.min(1023, Math.max(0, Math.round((az / 2.7925 + 0.5) * 1023)))]; },
     /** from the camera to the corners of the picture */
     corners,
     /** `beat` is the part of the current beat that has passed; `seconds` moves the weather, at its own pace. */

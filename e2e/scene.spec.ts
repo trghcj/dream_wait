@@ -25,7 +25,7 @@ for (const [name, width, height] of [['wide', 1440, 900], ['phone', 390, 844]] a
 test('the scene comes back after the browser drops its graphics, as phones do', async ({ page }) => {
   await page.goto('/?beat=8');
   await page.locator('html[data-ready]').waitFor();
-  await page.addStyleTag({ content: 'header { visibility: hidden }' });
+  await page.addStyleTag({ content: 'body > *:not(#scene) { visibility: hidden !important }' });
   const before = await page.locator('#scene').screenshot();
   await page.evaluate(async () => {
     const lose = document.querySelector('canvas')!.getContext('webgl2')!.getExtension('WEBGL_lose_context')!;

@@ -5,7 +5,7 @@ const open = async (page: Page, at = '/') => { await page.goto(at); await page.l
 test('the scene fills the window, with no music controls over it', async ({ page }) => {
   await open(page);
   await expect(page.getByRole('heading', { name: 'Dreams wait' })).toBeVisible();
-  expect(await page.locator('button, input, select, form, #music').count()).toBe(0);
+  expect(await page.locator('button:not(#view button), input:not([name=weapon]), select, form, #music').count()).toBe(0);
   const size = page.viewportSize()!;
   expect(await page.locator('#scene').boundingBox()).toEqual({ x: 0, y: 0, ...size });
 });

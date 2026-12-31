@@ -7,7 +7,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: linear-gradi
 
 #scene, #still { display: block; position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 
-header { position: fixed; top: max(clamp(18px, 3.2vw, 44px), env(safe-area-inset-top)); left: max(clamp(20px, 3.6vw, 60px), env(safe-area-inset-left)); width: max-content; animation: appear 2.4s ease-out both; }
+header { position: fixed; top: max(clamp(18px, 3.2vw, 44px), env(safe-area-inset-top)); left: max(clamp(20px, 3.6vw, 60px), env(safe-area-inset-left)); width: max-content; transform-origin: 0 0; }
+html:not([data-ready]) header { opacity: 0; }
 h1 {
   margin: 0; padding: 0 .12em .08em 0; font: italic 400 clamp(46px, 6.4vmax, 108px)/.86 'Palatino Linotype', Palatino, 'Book Antiqua', 'URW Palladio L', Georgia, serif; letter-spacing: -.025em;
   background: linear-gradient(100deg, var(--moon), var(--rose) 28%, var(--lilac) 52%, var(--sky) 76%, var(--moon)) 0 0 / 300% 100%;
@@ -18,15 +19,59 @@ h1 span + span { padding-left: 1.05em; }
 header p { margin: 6px 0 0 4px; font-size: clamp(15px, 1.15vmax, 19px); color: #f6e6fb; text-shadow: 0 1px 10px rgb(26 14 70 / .8); }
 
 .sprig { display: block; width: clamp(170px, 19vmax, 310px); margin-top: 4px; overflow: visible; }
-.stem { fill: none; stroke: #cdbcf2; stroke-width: 1.4; stroke-linecap: round; stroke-dasharray: 340; animation: grow 3.2s .5s ease-out both; }
+.stem { fill: none; stroke: #cdbcf2; stroke-width: 1.4; stroke-linecap: round; }
 .leaf { fill: #a9a5e6; opacity: .75; }
-.bloom { fill: var(--rose); animation: open 1.6s 1.4s cubic-bezier(.2, .8, .3, 1) both; transition: scale .9s cubic-bezier(.2, .8, .3, 1), rotate .9s cubic-bezier(.2, .8, .3, 1); }
+.bloom { fill: var(--rose); transition: scale .9s cubic-bezier(.2, .8, .3, 1), rotate .9s cubic-bezier(.2, .8, .3, 1); }
 #bloom circle { fill: #ffe7b8; }
-.leaf { animation: appear 2s 1.2s ease-out both; }
 header:hover h1 { filter: drop-shadow(0 0 26px rgb(255 190 232 / .75)); }
 header:hover .bloom { scale: 1.25; rotate: 24deg; }
 
 #unsupported { position: fixed; left: 16px; right: 16px; bottom: max(24px, env(safe-area-inset-bottom)); max-width: 460px; margin: 0 auto; padding: 14px 20px; border: 1px solid rgb(255 214 240 / .35); border-radius: 18px; background: rgb(38 26 84 / .72); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+
+/* while the title rises from behind the mountains; see title.ts */
+.arriving { will-change: transform; }
+.arriving::before { content: ''; position: absolute; z-index: -1; inset: -70% -55%; background: radial-gradient(closest-side, rgb(206 184 255 / .50), rgb(150 130 255 / .20) 50%, transparent); opacity: var(--light, 0); }
+.arriving .stem { stroke-dasharray: 340; animation: grow 3.4s 2s ease-out both; }
+.arriving .bloom { animation: open 1.8s 3.2s cubic-bezier(.2, .8, .3, 1) both; }
+.arriving .leaf { animation: appear 2s 3s ease-out both; }
+.arriving p { opacity: 0; transform: translateY(8px); }
+.arriving.near p { opacity: 1; transform: none; transition: opacity 1.5s ease-out, transform 1.5s ease-out; }
+.arriving i { position: absolute; left: calc(4% + 15% * var(--n)); top: 70%; width: 13px; height: 9px; border-radius: 80% 10% 70% 20%; background: linear-gradient(120deg, #ffe3f1, #ff9fcd); opacity: 0; animation: petal 5.4s calc(1.2s + .55s * var(--n)) ease-in-out both; }
+@keyframes petal { 0% { opacity: 0; transform: translate(0, 30px) rotate(0); } 25% { opacity: .9; } 70% { opacity: .8; } 100% { opacity: 0; transform: translate(calc(60px - 22px * var(--n)), -130px) rotate(calc(300deg - 90deg * var(--n))); } }
+
+/* the menu of weapons */
+#weapons { position: fixed; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); translate: -50%; margin: 0; padding: 6px; display: flex; gap: 4px; min-width: 0; border: 1px solid rgb(200 190 255 / .22); border-radius: 20px; background: linear-gradient(rgb(30 26 84 / .46), rgb(16 14 52 / .62)); -webkit-backdrop-filter: blur(14px) saturate(1.2); backdrop-filter: blur(14px) saturate(1.2); box-shadow: 0 10px 40px rgb(8 6 40 / .45), inset 0 1px rgb(255 255 255 / .10); animation: appear 1.6s ease-out backwards; transition: opacity .5s, transform .5s ease-out, visibility .5s; }
+#weapons legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+#weapons label { position: relative; display: grid; justify-items: center; width: 118px; padding: 6px 8px 8px; border-radius: 15px; cursor: pointer; line-height: 1.2; transition: background .5s, box-shadow .5s; }
+#weapons input { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+#weapons img { width: 100%; height: auto; opacity: .72; transition: opacity .5s, transform .6s cubic-bezier(.2, .8, .3, 1), filter .5s; }
+#weapons span { font-size: 15px; font-weight: 600; }
+#weapons small { font-size: 13px; color: #d3caf4; white-space: nowrap; }
+#weapons label:hover { background: rgb(160 150 255 / .12); }
+#weapons label:hover img { opacity: 1; transform: translateY(-2px); }
+#weapons label:has(:checked) { background: linear-gradient(rgb(178 156 255 / .30), rgb(110 150 255 / .16)); box-shadow: inset 0 0 0 1px rgb(206 192 255 / .75), 0 0 26px rgb(150 130 255 / .38); }
+#weapons label:has(:checked) img { opacity: 1; transform: translateY(-3px) scale(1.06); filter: drop-shadow(0 0 9px rgb(190 170 255 / .75)); }
+#weapons label:has(:focus-visible) { outline: 3px solid var(--sky); outline-offset: 2px; }
+
+/* out of sight, and out of reach of the keyboard */
+.away { opacity: 0 !important; visibility: hidden; transform: translateY(14px); }
+
+/* looking around by hand: the page itself must not scroll, zoom or select meanwhile */
+.exploring { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; cursor: grab; }
+.exploring.dragging, .exploring.dragging * { cursor: grabbing !important; }
+
+/* the small buttons for what is seen, and how close */
+#view { position: fixed; right: max(18px, env(safe-area-inset-right)); bottom: max(18px, env(safe-area-inset-bottom)); display: grid; justify-items: end; gap: 8px; animation: appear 1.6s ease-out backwards; }
+#view button { display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 44px; height: 44px; margin: 0; padding: 0 15px 0 12px; border: 1px solid rgb(190 190 255 / .30); border-radius: 22px; background: linear-gradient(rgb(34 30 92 / .52), rgb(16 14 52 / .66)); -webkit-backdrop-filter: blur(12px) saturate(1.2); backdrop-filter: blur(12px) saturate(1.2); color: var(--moon); font: 500 14px/1 Saira, system-ui, sans-serif; cursor: pointer; transition: background .4s, border-color .4s, box-shadow .4s, color .4s; }
+#view button:hover { border-color: rgb(206 196 255 / .80); background: linear-gradient(rgb(92 80 176 / .56), rgb(48 50 128 / .62)); box-shadow: 0 0 20px rgb(150 140 255 / .38); }
+#view button:active { background: rgb(120 110 210 / .60); }
+#view button:focus-visible { outline: 3px solid var(--sky); outline-offset: 2px; }
+#view button[aria-disabled=true] { color: rgb(255 243 250 / .38); border-color: rgb(190 190 255 / .16); box-shadow: none; cursor: default; }
+#view svg { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+#view .slash { opacity: 0; transition: opacity .4s; }
+#view .off .slash { opacity: 1; }
+#view .zoom { display: grid; gap: 8px; transition: opacity .5s, transform .5s ease-out, visibility .5s; }
+#view .zoom button { width: 44px; padding: 0; }
 
 @keyframes appear { from { opacity: 0; } }
 @keyframes grow { from { stroke-dashoffset: 340; } }
@@ -39,5 +84,24 @@ header:hover .bloom { scale: 1.25; rotate: 24deg; }
   h1 { font-size: clamp(38px, 5.6vmax, 84px); filter: drop-shadow(0 0 10px rgb(22 14 66 / .9)); }
   .sprig { width: clamp(140px, 17vmax, 260px); }
 }
-@media (max-height: 480px) and (orientation: landscape) { h1 { font-size: 40px; } .sprig { width: 150px; } header p { display: none; } }
-@media (prefers-reduced-motion: reduce) { header, h1, .stem, .leaf, .bloom { animation: none; transition: none; } }
+/* tablets held upright: beside the title */
+@media (max-aspect-ratio: 5/4) and (min-width: 601px) {
+  #weapons { left: auto; right: 20px; translate: none; }
+  #weapons label { width: 84px; padding-inline: 5px; }
+  #weapons small { display: none; }
+  #view { bottom: auto; top: max(18px, env(safe-area-inset-top)); }
+  #view .zoom { order: 1; }
+}
+/* phones: a strip over the free sky */
+@media (max-width: 600px) and (max-aspect-ratio: 5/4) {
+  #weapons { left: 10px; right: 10px; translate: none; bottom: auto; top: max(10px, env(safe-area-inset-top)); padding: 4px; gap: 2px; border-radius: 16px; }
+  #weapons label { flex: 1; width: auto; min-width: 0; padding: 5px 2px 6px; border-radius: 12px; }
+  #weapons small { display: none; }
+  #weapons span { font-size: 13px; }
+  #view { right: max(10px, env(safe-area-inset-right)); }
+  #view > button { gap: 6px; padding: 0 12px 0 10px; }
+}
+/* no room for words beside the menu or the title */
+@media (max-width: 388px), (min-aspect-ratio: 5/4) and (max-width: 760px), (min-aspect-ratio: 5/4) and (max-width: 990px) and (min-height: 481px) { #view button, #view > button { width: 44px; padding: 0; } #view span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+@media (max-height: 480px) and (orientation: landscape) { h1 { font-size: 40px; } .sprig { width: 150px; } header p { display: none; } #weapons { bottom: 8px; padding: 4px; } #weapons label { width: 76px; padding: 3px 5px 4px; } #weapons small { display: none; } #weapons span { font-size: 13px; } }
+@media (prefers-reduced-motion: reduce) { h1, .bloom, #weapons, #weapons *, #view, #view * { animation: none; transition: none; } }
