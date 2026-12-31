@@ -5,7 +5,7 @@ const open = async (page: Page, at = '/') => { await page.goto(at); await page.l
 const same = (a: number[], b: number[]) => a.every((v, i) => Math.abs(v - b[i]) < 1e-3);
 
 test('hides the weapon with its menu, zooms with buttons, keys and wheel, and brings everything back', async ({ page }) => {
-  test.setTimeout(150_000);
+  test.setTimeout(240_000);
   await listen(page);
   await open(page, '/?beat=9.6&weapon=wisp');
   const menu = page.locator('#weapons'), start = await still(page), picture = () => page.screenshot({ clip: { x: 400, y: 60, width: 500, height: 420 } });

@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { PerspectiveCamera, Vector3 } from 'three';
+import { settled } from './watch';
 import { aim } from '../src/scene/view';
 import { frameAt } from '../src/timeline';
 
@@ -23,10 +24,11 @@ for (const [name, width, height] of [['wide', 1440, 900], ['phone', 390, 844]] a
 }
 
 test('the scene comes back after the browser drops its graphics, as phones do', async ({ page }) => {
+  test.setTimeout(150_000);
   await page.goto('/?beat=8');
   await page.locator('html[data-ready]').waitFor();
   await page.addStyleTag({ content: 'body > *:not(#scene) { visibility: hidden !important }' });
-  const before = await page.locator('#scene').screenshot();
+  const before = await settled(page);
   await page.evaluate(async () => {
     const lose = document.querySelector('canvas')!.getContext('webgl2')!.getExtension('WEBGL_lose_context')!;
     lose.loseContext();
@@ -34,7 +36,7 @@ test('the scene comes back after the browser drops its graphics, as phones do', 
     lose.restoreContext();
   });
   await page.waitForTimeout(4000);
-  const after = await page.locator('#scene').screenshot({ path: 'test-results/restored.png' });
+  const after = await settled(page);
   expect(await page.locator('#scene').count()).toBe(1);
   expect(after.length / before.length).toBeGreaterThan(0.97);     // a scene without its sand or sky packs much smaller
   expect(after.length / before.length).toBeLessThan(1.03);

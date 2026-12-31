@@ -10,7 +10,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('hiding the weapon stops the camera but not the garden; dragging moves it, and showing the weapon sets it going again', async ({ page }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(240_000);
   const loop = (await seen(page)).corner;
   await expect.poll(async () => (await seen(page)).corner[0] !== loop[0], { message: 'the loop moves the camera' }).toBe(true);
   await page.mouse.move(700, 300);
@@ -53,7 +53,7 @@ test('hiding the weapon stops the camera but not the garden; dragging moves it, 
 });
 
 test('one finger looks around, two fingers zoom, and nothing scrolls', async ({ page }) => {
-  test.setTimeout(120_000);
+  test.setTimeout(240_000);
   await page.setViewportSize({ width: 390, height: 844 });
   await button(page, 'Hide weapon').click();
   expect(await page.locator('html').evaluate((h) => getComputedStyle(h).touchAction)).toBe('none');

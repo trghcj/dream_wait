@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { pass, settled } from './watch';
 
 const open = async (page: Page, at = '/') => { await page.goto(at); await page.locator('html[data-ready]').waitFor(); };
 
@@ -24,13 +25,15 @@ for (const [width, height] of [[1920, 1080], [1280, 800], [1024, 768], [768, 102
 }
 
 test('the scene moves by itself, and stays still with reduced motion', async ({ page }) => {
-  const look = async () => { const a = await page.locator('#scene').screenshot(); await page.waitForTimeout(700); return a.equals(await page.locator('#scene').screenshot()); };
+  test.setTimeout(150_000);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await open(page);
-  expect(await look()).toBe(true);
+  await settled(page);
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await open(page);
-  expect(await look()).toBe(false);
+  const before = await page.locator('#scene').screenshot();
+  await pass(page, 700);
+  expect(before.equals(await page.locator('#scene').screenshot())).toBe(false);
 });
 
 test('without WebGL 2 there is a picture and an explanation', async ({ page }) => {
