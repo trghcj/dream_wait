@@ -52,6 +52,12 @@ one in the menu does the same. **Hide menu** hides only the menu and keeps your 
 
 If your device is set to reduce motion, the scene stands still and changes happen at once.
 
+## The video
+
+**Download video** saves one turn of the loop as an MP4: 16 seconds, Full HD, without sound. It is
+[`public/dreams-wait.mp4`](public/dreams-wait.mp4), drawn picture by picture from the real scene. After changing the
+scene, renew it with `npm run video`. For another weapon: `node tools/record.mjs wisp wisp.mp4`.
+
 ## Put it online
 
 `npm run build` writes the finished page to `dist`, which any static host can serve. On Vercel, import the repository
@@ -76,6 +82,7 @@ npm run e2e                           # the real page, in installed Microsoft Ed
 npm run e2e:all                       # also Firefox and WebKit; first: npx playwright install firefox webkit
 python -m unittest discover desktop
 npm run thumbs                        # renew the menu's pictures after changing a weapon
+npm run video                         # renew the video for download, in installed Microsoft Edge
 npm run paint                         # repaint public/panorama.webp after changing tools/paint-sky.ts
 ```
 

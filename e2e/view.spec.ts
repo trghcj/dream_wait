@@ -1,3 +1,4 @@
+import { statSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { button, listen, still } from './watch';
 
@@ -71,8 +72,8 @@ test('the buttons fit beside the title and the menu on every screen', async ({ p
   const boxes = (s: string) => page.locator(s).evaluateAll((all) => all.map((e) => { const { left, top, right, bottom } = e.getBoundingClientRect(); return { left, top, right, bottom }; }));
   const check = async (width: number, height: number, zoom: boolean) => {
     await page.setViewportSize({ width, height });
-    const at = `${width}x${height}${zoom ? ' zooming' : ''}`, all = await boxes(zoom ? '#view button' : '#view > button'), others = await boxes('header, #weapons');
-    expect(all.length).toBe(zoom ? 5 : 2);
+    const at = `${width}x${height}${zoom ? ' zooming' : ''}`, all = await boxes(zoom ? '#view button, #view a' : '#view > button, #view > a'), others = await boxes('header, #weapons');
+    expect(all.length).toBe(zoom ? 6 : 3);
     for (const b of all) {
       expect(Math.min(b.left, b.top, width - b.right, height - b.bottom), `inside at ${at}`).toBeGreaterThanOrEqual(0);
       expect(Math.min(b.right - b.left, b.bottom - b.top), `big enough at ${at}`).toBeGreaterThan(43.9);
@@ -84,4 +85,19 @@ test('the buttons fit beside the title and the menu on every screen', async ({ p
   await button(page, 'Hide weapon').click();
   await button(page, 'Show menu').click();              // the fullest it gets
   for (const [w, h] of SIZES) await check(w, h, true);
+});
+
+test('the video can be downloaded, and it is a whole film', async ({ page, browserName }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await open(page);
+  const link = page.getByRole('link', { name: 'Download video' });
+  const [download] = await Promise.all([page.waitForEvent('download'), link.click()]);
+  expect(download.suggestedFilename()).toBe('dreams-wait.mp4');
+  expect(statSync(await download.path()).size).toBe(statSync('public/dreams-wait.mp4').size);
+  expect(statSync('public/dreams-wait.mp4').size / 1e6, 'the size said on the button').toBeCloseTo(Number(/(\d+) MB/.exec((await link.getAttribute('title'))!)![1]), -0.5);
+  if (browserName === 'chromium') expect(await page.evaluate(() => new Promise((done) => {
+    const v = Object.assign(document.createElement('video'), { src: './dreams-wait.mp4', muted: true });
+    v.onloadeddata = () => done([Math.round(v.duration * 10) / 10, v.videoWidth, v.videoHeight]);
+    v.onerror = () => done(v.error?.message);
+  }))).toEqual([16.4, 1920, 1080]);
 });

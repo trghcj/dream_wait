@@ -15,6 +15,7 @@ def main() -> None:
     page = site_path(ROOT)
     import webview  # here, so the tests run without it
 
+    webview.settings["ALLOW_DOWNLOADS"] = True  # for the video
     webview.create_window("Dreams wait", str(page), width=1280, height=800, min_size=(400, 600), background_color="#1a1440")
     webview.start(http_server=True)
 

@@ -14,7 +14,8 @@
     "e2e": "playwright test --project=edge",
     "e2e:all": "playwright test",
     "paint": "node tools/paint-sky.mjs",
-    "thumbs": "node tools/shoot-weapons.mjs"
+    "thumbs": "node tools/shoot-weapons.mjs",
+    "video": "node tools/record.mjs"
   },
   "dependencies": {
     "three": "^0.188.0"

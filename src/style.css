@@ -62,10 +62,10 @@ header:hover .bloom { scale: 1.25; rotate: 24deg; }
 
 /* the small buttons for what is seen, and how close */
 #view { position: fixed; right: max(18px, env(safe-area-inset-right)); bottom: max(18px, env(safe-area-inset-bottom)); display: grid; justify-items: end; gap: 8px; animation: appear 1.6s ease-out backwards; }
-#view button { display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 44px; height: 44px; margin: 0; padding: 0 15px 0 12px; border: 1px solid rgb(190 190 255 / .30); border-radius: 22px; background: linear-gradient(rgb(34 30 92 / .52), rgb(16 14 52 / .66)); -webkit-backdrop-filter: blur(12px) saturate(1.2); backdrop-filter: blur(12px) saturate(1.2); color: var(--moon); font: 500 14px/1 Saira, system-ui, sans-serif; cursor: pointer; transition: background .4s, border-color .4s, box-shadow .4s, color .4s; }
-#view button:hover { border-color: rgb(206 196 255 / .80); background: linear-gradient(rgb(92 80 176 / .56), rgb(48 50 128 / .62)); box-shadow: 0 0 20px rgb(150 140 255 / .38); }
-#view button:active { background: rgb(120 110 210 / .60); }
-#view button:focus-visible { outline: 3px solid var(--sky); outline-offset: 2px; }
+#view button, #view a { display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 44px; height: 44px; margin: 0; padding: 0 15px 0 12px; border: 1px solid rgb(190 190 255 / .30); border-radius: 22px; background: linear-gradient(rgb(34 30 92 / .52), rgb(16 14 52 / .66)); -webkit-backdrop-filter: blur(12px) saturate(1.2); backdrop-filter: blur(12px) saturate(1.2); color: var(--moon); font: 500 14px/1 Saira, system-ui, sans-serif; text-decoration: none; cursor: pointer; transition: background .4s, border-color .4s, box-shadow .4s, color .4s; }
+#view button:hover, #view a:hover { border-color: rgb(206 196 255 / .80); background: linear-gradient(rgb(92 80 176 / .56), rgb(48 50 128 / .62)); box-shadow: 0 0 20px rgb(150 140 255 / .38); }
+#view button:active, #view a:active { background: rgb(120 110 210 / .60); }
+#view button:focus-visible, #view a:focus-visible { outline: 3px solid var(--sky); outline-offset: 2px; }
 #view button[aria-disabled=true] { color: rgb(255 243 250 / .38); border-color: rgb(190 190 255 / .16); box-shadow: none; cursor: default; }
 #view svg { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 #view .slash { opacity: 0; transition: opacity .4s; }
@@ -100,8 +100,11 @@ header:hover .bloom { scale: 1.25; rotate: 24deg; }
   #weapons span { font-size: 13px; }
   #view { right: max(10px, env(safe-area-inset-right)); }
   #view > button { gap: 6px; padding: 0 12px 0 10px; }
+  #view a { width: 44px; padding: 0; }
+  #view a span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 /* no room for words beside the menu or the title */
-@media (max-width: 388px), (min-aspect-ratio: 5/4) and (max-width: 760px), (min-aspect-ratio: 5/4) and (max-width: 990px) and (min-height: 481px) { #view button, #view > button { width: 44px; padding: 0; } #view span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+@media (max-width: 388px), (min-aspect-ratio: 5/4) and (max-width: 760px), (min-aspect-ratio: 5/4) and (max-width: 990px) and (min-height: 481px) { #view button, #view > button, #view a { width: 44px; padding: 0; } #view span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
 @media (max-height: 480px) and (orientation: landscape) { h1 { font-size: 40px; } .sprig { width: 150px; } header p { display: none; } #weapons { bottom: 8px; padding: 4px; } #weapons label { width: 76px; padding: 3px 5px 4px; } #weapons small { display: none; } #weapons span { font-size: 13px; } }
+@media (max-height: 480px) and (orientation: landscape) { #view .zoom { grid-auto-flow: column; } }
 @media (prefers-reduced-motion: reduce) { h1, .bloom, #weapons, #weapons *, #view, #view * { animation: none; transition: none; } }
