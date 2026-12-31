@@ -41,6 +41,18 @@ void main() {
   gl_Position = projectionMatrix * view;
   gl_PointSize = vAlpha > 0. ? uSize * (1.1 + 2.4 * dice.w * dice.w) / -view.z : 0.;
 }`;
+/** Motes of blue and lavender light that gather around the floating pieces, and leave when the last one is home. */
+const MOTES = /* glsl */ `
+attribute vec4 dice; uniform float uGather, uSeconds, uSize, uBeat; uniform mat4 uPose; varying vec3 vColor; varying float vAlpha;
+void main() {
+  float a = 6.2832 * dice.x + uSeconds * (.16 + .20 * dice.z), r = (.75 + 1.25 * dice.y) * mix(1.5, 1., uGather);
+  vec3 p = uPose[3].xyz + vec3(1.15 * r * cos(a), (dice.w - .5) * 2.5 + .16 * sin(uSeconds * .8 + 30. * dice.x) + .25 * sin(a * 2.), .8 * r * sin(a));
+  vec4 view = viewMatrix * vec4(p, 1.);
+  vColor = mix(vec3(.34, .58, 1.), vec3(.80, .62, 1.), step(.5, dice.z));
+  vAlpha = uGather * (.25 + .60 * pow(.5 + .5 * sin(uSeconds * (1. + 2. * dice.w) + 50. * dice.y), 2.)) * (.8 + .5 * uBeat);
+  gl_Position = projectionMatrix * view;
+  gl_PointSize = vAlpha > .02 ? uSize * (1.2 + 2.6 * dice.y * dice.w) / -view.z : 0.;
+}`;
 const FRAG = /* glsl */ `
 varying vec3 vColor; varying float vAlpha;
 void main() {
@@ -50,7 +62,7 @@ void main() {
   gl_FragColor = vec4(vColor, a);
 }`;
 
-const TINT = { gun: [0.45, 0.48, 0.50], dark: [0.30, 0.31, 0.33], olive: [0.72, 0.56, 0.74], oliveDark: [0.58, 0.44, 0.66], steel: [0.85, 0.86, 0.84], dot: [1, 0.85, 0.6] };
+const TINT = { gun: [0.45, 0.48, 0.50], dark: [0.30, 0.31, 0.33], olive: [0.50, 0.56, 0.36], oliveDark: [0.40, 0.44, 0.30], steel: [0.85, 0.86, 0.84], bronze: [0.95, 0.68, 0.42], dot: [1, 0.85, 0.6] };
 
 /** Even random points on the surface of all parts, as flat arrays. */
 function sample(pieces: Piece[], count: number) {
@@ -87,18 +99,18 @@ function sample(pieces: Piece[], count: number) {
 }
 
 export function createGrains(pieces: Piece[], pose: THREE.Matrix4) {
-  const uniforms = { uDissolve: { value: 0 }, uTurn: { value: 0 }, uSplash: { value: 0 }, uSpark: { value: 0 }, uFrom: { value: new THREE.Vector3() }, uSize: { value: 1 }, uPose: { value: pose } };
+  const uniforms = { uDissolve: { value: 0 }, uTurn: { value: 0 }, uSplash: { value: 0 }, uSpark: { value: 0 }, uFrom: { value: new THREE.Vector3() }, uSize: { value: 1 }, uPose: { value: pose }, uGather: { value: 0 }, uSeconds: { value: 0 }, uBeat: { value: 0 } };
   const make = (vertexShader: string) => new THREE.Points(new THREE.BufferGeometry(),
     new THREE.ShaderMaterial({ vertexShader, fragmentShader: FRAG, uniforms, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
   const butterflies = createButterflies({ uDissolve: uniforms.uDissolve, uTurn: uniforms.uTurn, uPose: uniforms.uPose, uSize: uniforms.uSize });
-  const sand = make(VERT), splash = make(SPLASH), sparks = make(SPARKS);
-  for (const p of [sand, splash, sparks]) { p.frustumCulled = false; p.renderOrder = 5; }
-  for (const [p, n] of [[splash, 2600], [sparks, 420]] as const) {
+  const sand = make(VERT), splash = make(SPLASH), sparks = make(SPARKS), motes = make(MOTES);
+  for (const p of [sand, splash, sparks, motes]) { p.frustumCulled = false; p.renderOrder = 5; }
+  for (const [p, n] of [[splash, 2600], [sparks, 420], [motes, 130]] as const) {
     p.geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
     p.geometry.setAttribute('dice', new THREE.BufferAttribute(Float32Array.from({ length: n * 4 }, Math.random), 4));
   }
   return {
-    objects: [sand, splash, sparks, ...butterflies.objects],
+    objects: [sand, splash, sparks, motes, ...butterflies.objects],
     setCount(count: number, wings: number) {
       const swarm = sample(pieces, wings);
       butterflies.setHomes(swarm.position, swarm.dice);
@@ -117,10 +129,14 @@ export function createGrains(pieces: Piece[], pose: THREE.Matrix4) {
       uniforms.uSpark.value = f.spark.progress;
       uniforms.uFrom.value.set(...f.spark.at).applyMatrix4(pose);
       uniforms.uSize.value = pixelsPerUnit * 0.0125 * (1 + 0.5 * f.pulse);      // the dust breathes with the beat
+      uniforms.uGather.value = Math.max(...Object.values(f.adrift));
+      uniforms.uSeconds.value = seconds;
+      uniforms.uBeat.value = f.pulse;
+      motes.visible = uniforms.uGather.value > 0;
       sparks.visible = f.spark.progress > 0;
       sand.visible = f.dissolve > 0;
       splash.visible = f.splash > 0;
     },
-    dispose() { butterflies.dispose(); for (const p of [sand, splash, sparks]) { p.geometry.dispose(); p.material.dispose(); } },
+    dispose() { butterflies.dispose(); for (const p of [sand, splash, sparks, motes]) { p.geometry.dispose(); p.material.dispose(); } },
   };
 }

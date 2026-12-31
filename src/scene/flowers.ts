@@ -11,15 +11,17 @@ void main() {
   vec2 lean = vec2(wind + .10 * (dice.x - .5), .06 * sin(uSeconds * .9 + place.y * 2.) + .05);
   float ripple = clamp(uBloom * 1.25 - .25 * dice.z, 0., 1.), nod = .30 + .75 * dice.x;
   // moon white, baby blue, lavender and rose
-  vec3 hue = dice.w < .26 ? vec3(1.42, 1.22, 1.46) : dice.w < .50 ? vec3(.62, .88, 1.56) : dice.w < .74 ? vec3(.96, .72, 1.50) : vec3(1.50, .84, 1.34);
+  vec3 hue = dice.w < .22 ? vec3(1.42, 1.26, 1.50) : dice.w < .42 ? vec3(.62, .88, 1.56) : dice.w < .64 ? vec3(.96, .72, 1.50) : dice.w < .86 ? vec3(1.50, .84, 1.34) : vec3(1.58, 1.08, 1.22);
   vec3 p, green = vec3(.030, .095, .105);
   vPetal = vec3(0.); vGlow = vec3(0.);
   if (kind < .5) {                           // stem
     p = vec3(across * .011, along * tall, 0.);
     vColor = green * (.5 + .9 * along);
   } else if (kind < 1.5) {                   // petal
-    float a = part.y * 1.2566 + .3 * dice.x, open = mix(.50, 1.28, ripple) + .16 * dice.y, r = along * size * (1. + .15 * ripple);
-    float tilt = open + .55 * along * along * ripple, wide = size * .56 * pow(sin(3.1416 * (.10 + .74 * along)), .8);
+    // three shapes: open cups, tulips that stay half closed, and stars with narrow petals
+    float shape = fract(dice.y * 13.7), cup = step(shape, .28), star = step(.68, shape);
+    float a = part.y * 1.2566 + .3 * dice.x, open = mix(.50, 1.28, ripple) * mix(1., .46, cup) + .16 * dice.y, r = along * size * (1. + .15 * ripple) * (1. + .35 * star + .25 * cup);
+    float tilt = open + .55 * along * along * ripple, wide = size * .56 * mix(1., .50, star) * mix(1., 1.12, cup) * pow(sin(3.1416 * (.10 + .74 * along)), .8);
     vec3 q = vec3(across * wide, r * cos(tilt) + .018, r * sin(tilt) - .25 * wide * across * across);
     p = vec3(cos(a) * q.x + sin(a) * q.z, q.y, cos(a) * q.z - sin(a) * q.x);
     p = vec3(p.x, cos(nod) * p.y - sin(nod) * p.z, sin(nod) * p.y + cos(nod) * p.z);   // the face turns to the viewer
@@ -56,6 +58,30 @@ void main() {
   p.xz += (vec2(wind, .05) + (dice.xy - .5) * .9) * t * t * place.z;
   p.xz += place.xy;
   vColor = mix(vec3(.010, .030, .045), mix(vec3(.08, .15, .21), vec3(.21, .19, .38), dice.z), t) * (.8 + .5 * uBloom) * mix(1., .55, smoothstep(5., 26., -place.y));
+  gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.);
+}`;
+
+/** Taller plants: spires of lupin among the flowers, and silver plumes of beach grass on the dunes. */
+const SPIRE = /* glsl */ `
+attribute vec4 part, place, dice;            // part: which floret (-1 for the stem), along, across
+uniform float uSeconds, uBloom, uPulse; varying vec3 vColor;
+void main() {
+  float plume = step(1., dice.w), pick = fract(dice.w), tall = place.z, along = part.y, across = part.z, n = part.x;
+  float wind = (.10 + .10 * plume) * sin(uSeconds * 1.0 + place.x * 1.1 + place.y) + .04 * sin(uSeconds * 2.3 + 9. * dice.x);
+  vec3 p, green = vec3(.070, .110, .160), hue = pick < .4 ? vec3(.62, .46, 1.10) : pick < .75 ? vec3(1.10, .56, .92) : vec3(.48, .70, 1.20);
+  if (n < 0.) { p = vec3(across * .010, along * tall, 0.); vColor = green * (.5 + along); }
+  else {
+    float up = n / 27., a = n * 2.39996 + 6. * dice.x, reach = mix(.055 * (1.1 - .85 * up) * (.75 + .35 * uBloom), .085 * sin(3.1416 * (.12 + .80 * up)), plume);
+    vec3 out_ = vec3(cos(a), 0., sin(a)), side = vec3(-sin(a), 0., cos(a));
+    p = vec3(0., tall * mix(.38 + .62 * up, .62 + .40 * up, plume), 0.) + out_ * along * reach + vec3(0., mix(.35 * sin(3.1416 * along) * reach, 1.15 * along * reach, plume), 0.) + side * across * mix(.022 * (1.15 - .8 * up), .010, plume) * sin(3.1416 * (.15 + .75 * along));
+    float lit = .55 + .45 * dot(out_, normalize(vec3(.7, 0., -.3)));
+    vColor = mix(hue * (.35 + .55 * lit + .25 * along) * (.8 + .35 * uBloom + .2 * uPulse), vec3(.74, .64, .90) * (.30 + .55 * lit) * (.55 + .5 * along), plume);
+  }
+  float c = cos(place.w), s = sin(place.w);
+  p = vec3(c * p.x + s * p.z, p.y, c * p.z - s * p.x);
+  p.xz += (vec2(wind, .04) + (dice.xy - .5) * .35) * p.y * p.y / max(tall, .2);
+  p.xz += place.xy;
+  vColor *= mix(1., .55, smoothstep(5., 30., -place.y));
   gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.);
 }`;
 
@@ -109,11 +135,28 @@ function flower(): THREE.InstancedBufferGeometry {
   return g;
 }
 
+function spire(): THREE.InstancedBufferGeometry {
+  const part: number[] = [], index: number[] = [];
+  for (let n = -1; n < 28; n++) {
+    const base = part.length / 3, long = n < 0 ? 4 : 2;
+    for (let i = 0; i <= long; i++) part.push(n, i / long, -1, n, i / long, 1);
+    for (let i = 0; i < long; i++) { const a = base + i * 2; index.push(a, a + 1, a + 2, a + 2, a + 1, a + 3); }
+  }
+  const g = new THREE.InstancedBufferGeometry();
+  g.setIndex(index);
+  g.setAttribute('part', new THREE.Float32BufferAttribute(part, 3));
+  g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(part.length), 3));
+  return g;
+}
+
 /** Patches of flowers on the dry sand: x, z, radius, how thickly they grow. */
 const PATCHES = [
   [-3.0, 2.0, 0.9, 26], [-2.2, 3.3, 0.55, 16], [-4.2, 0.0, 1.2, 26], [-3.1, -1.8, 0.9, 16], [-5.8, -3.0, 1.6, 30], [-4.2, -5.6, 1.4, 22],
   [-8.5, -7.5, 2.4, 34], [-6.2, -11, 2.0, 26], [-12, -14, 3.5, 36], [-9.5, -20, 3.5, 30], [-1.9, 1.0, 0.45, 9], [-17, -24, 5, 36],
 ];
+
+/** Where the beach grass stands: x, z, radius, how many. */
+const DUNES = [[-5.6, 1.4, 0.7, 12], [-6.8, -1.2, 1.0, 16], [-7.4, -5.0, 1.3, 18], [-10.5, -10, 2.0, 24], [-8.0, -14, 1.6, 16], [-14, -19, 3.0, 30], [-12.5, -27, 2.5, 20], [-3.9, 3.6, 0.35, 6]];
 
 export function createFlowers() {
   const roll = random(7), place: number[] = [], dice: number[] = [], blades: number[] = [], bladeDice: number[] = [];
@@ -128,6 +171,17 @@ export function createFlowers() {
       bladeDice.push(roll(), roll(), roll(), roll());
     }
   }
+  // the last number says what grows: below 1 a lupin, above it a plume of grass
+  const tall: number[] = [], tallDice: number[] = [];
+  const grow = (x: number, z: number, reach: number, count: number, low: number, high: number, kind: number) => {
+    for (let i = 0; i < count; i++) {
+      const a = roll() * Math.PI * 2, r = reach * Math.sqrt(roll());
+      tall.push(x + r * Math.cos(a), z + 0.7 * r * Math.sin(a), low + (high - low) * roll(), roll() * 6.28);
+      tallDice.push(roll(), roll(), roll(), kind + 0.98 * roll());
+    }
+  };
+  for (const [x, z, reach, count] of PATCHES) grow(x, z, reach, count * 0.35, 0.45, 0.85, 0);
+  for (const [x, z, reach, count] of DUNES) grow(x, z, reach, count, 0.8, 1.5, 1);
   const uniforms = { uSeconds: { value: 0 }, uBloom: { value: 0 }, uPulse: { value: 0 } };
   const make = (geometry: THREE.InstancedBufferGeometry, vertexShader: string, fragmentShader: string, at: number[], numbers: number[]) => {
     geometry.instanceCount = at.length / 4;
@@ -140,7 +194,7 @@ export function createFlowers() {
   const blade = new THREE.InstancedBufferGeometry();
   blade.setAttribute('position', new THREE.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, -1, 0.5, 0, 1, 0.5, 0, 0, 1, 0], 3));
   blade.setIndex([0, 1, 2, 2, 1, 3, 2, 3, 4]);
-  const objects = [make(flower(), FLOWER, PETALS, place, dice), make(blade, GRASS, FRAG, blades, bladeDice)];
+  const objects = [make(flower(), FLOWER, PETALS, place, dice), make(blade, GRASS, FRAG, blades, bladeDice), make(spire(), SPIRE, FRAG, tall, tallDice)];
   return {
     objects,
     update(f: Frame, seconds: number) {

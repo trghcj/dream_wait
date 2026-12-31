@@ -13,7 +13,8 @@ float stars(vec2 at, float n, float share, float px) {
   if (r > share) return 0.;
   vec2 d = (fract(g) - .5 - .6 * (vec2(hash(c + 17.), hash(c + 41.)) - .5)) / n;
   float wide = max(px * .75, .00045), big = hash(c + 71.);
-  return exp(-dot(d, d) / (wide * wide)) * (.25 + 1.1 * big * big * big) * (.72 + .28 * sin(uTime * (1. + 3. * hash(c + 5.)) + 40. * r));
+  float rays = step(.93, big) * (exp(-abs(d.x) / (wide * .7) - abs(d.y) / (wide * 5.)) + exp(-abs(d.y) / (wide * .7) - abs(d.x) / (wide * 5.)));     // the brightest ones sparkle
+  return (exp(-dot(d, d) / (wide * wide)) * (.22 + 1.2 * big * big * big * big) + .55 * rays) * (.72 + .28 * sin(uTime * (1. + 3. * hash(c + 5.)) + 40. * r));
 }
 void main() {
   vec3 v = normalize(mix(mix(uCorner[0], uCorner[1], vUv.x), mix(uCorner[2], uCorner[3], vUv.x), vUv.y));
@@ -36,11 +37,12 @@ void main() {
     vec2 at = vec2(az * cos(el * .8), el);
     if (thin > 0. && el > .01) {
       float field = stars(at, 34., .30, px) * 1.5 + stars(at + 3., 80., .34, px) * .85 + stars(at + 7., 170., .30, px) * .45;
-      c += mix(vec3(.76, .88, 1.), vec3(1., .80, .94), hash(floor(at * 34.) + 9.)) * field * thin * smoothstep(.01, .16, el) * smoothstep(.035, .16, r) * (1. + .6 * uBright + .5 * uPulse);
+      c += mix(vec3(.76, .88, 1.), vec3(1., .80, .94), hash(floor(at * 34.) + 9.)) * field * thin * smoothstep(.01, .16, el) * smoothstep(MOON_R, MOON_R * 3.2, r) * (1. + .6 * uBright + .5 * uPulse);
     }
+    c = mix(c, vec3(.74, .76, 1.16) * dot(c, vec3(.36)), .46 * open);                  // soften the painted rose toward lavender
     // veils of rose and blue light, slowly changing places
     float veil = fbm(vec2(az * 2.2 + uTime * .012, el * 5. - uTime * .008) + 3., 4), other = fbm(vec2(az * 2.6 - uTime * .010, el * 4.) + 21., 4);
-    c += open * smoothstep(.02, .20, el) * (vec3(.26, .09, .20) * smoothstep(.46, .78, veil) + vec3(.03, .15, .28) * smoothstep(.44, .80, other)) * (.75 + .25 * uPulse);
+    c += open * smoothstep(.02, .20, el) * (vec3(.13, .05, .12) * smoothstep(.46, .78, veil) + vec3(.02, .07, .14) * smoothstep(.44, .80, other)) * (.75 + .25 * uPulse);
     c += open * blush(az * uSqueeze, el);
     // a shooting star when the pistol is whole
     if (uStar > 0.) {
@@ -69,18 +71,21 @@ void main() {
     float glow = uBeat.y * pow(1. - uBeat.x, 1.3) * exp(-edge * edge) * land * hill;
     c += vec3(.86, .40, .92) * glow * (.20 + 2.4 * dot(c, vec3(.33)));
     c *= 1. + .10 * uPulse * land * hill;
-    // the trees behind the beach are in blossom
-    float crown = land * step(metres, 262.) * smoothstep(.006, .020, el), tuft = fbm(vec2(az * uSqueeze * 120., el * 150.), 4);
-    vec3 blossom = mix(vec3(.26, .10, .30), vec3(1., .56, .76), smoothstep(.30, .62, tuft + 4. * (el - .030)));
-    c = mix(c, blossom, .90 * crown);
   }
   // the moon: a soft ring of light, and its dark seas
-  c += vec3(.86, .60, .92) * (.34 + .16 * uBright) * exp(-r * r / .0052) * mix(.25, 1., open) + vec3(.42, .22, .48) * (.26 + .14 * uBright) * exp(-r * r / .075);
-  if (r < .040) {
-    vec2 m = s / .036;
-    float seas = smoothstep(.40, .66, fbm(m * 1.7 + 4.2, 4)), craters = fbm(m * 6. + 9., 3);
-    vec3 moon = mix(vec3(1.08, 1.02, 1.02), vec3(.84, .70, .84), .85 * seas) * (.90 + .20 * craters) * (1. - .20 * dot(m, m));
-    c = mix(c, moon * 1.10, open * smoothstep(.036 + px, .036 - px, r));
+  float out_ = max(0., r - MOON_R);
+  c += (vec3(.80, .62, .98) * (.46 + .16 * uBright) * exp(-out_ / .020) + vec3(.36, .22, .56) * (.30 + .02 * uBright) * exp(-out_ / .095)) * mix(.30, 1., open);
+  if (r < MOON_R * 1.1) {
+    vec2 m = s / MOON_R;
+    float seas = smoothstep(.42, .62, fbm(m * 1.5 + 4.2, 6)), craters = fbm(m * 9. + 9., 4), rim = 0.;
+    for (int i = 0; i < 9; i++) {                  // craters with bright edges, a few with rays
+      vec2 at = 1.5 * (vec2(hash(vec2(float(i), 3.)), hash(vec2(float(i), 8.))) - .5); float big = .05 + .13 * hash(vec2(float(i), 5.)), q = length(m - at) / big;
+      float lit = dot(m - at, vec2(.7, .5)) / big;
+      q += .22 * (noise(m * 14. + float(i)) - .5);
+      rim += exp(-pow((q - .95) / .24, 2.)) * (.05 - .13 * lit) - .05 * smoothstep(1., .5, q) + .10 * step(6.5, float(i)) * exp(-q * .55) * (.4 + noise(vec2(atan(m.y - at.y, m.x - at.x) * 7., 2.)));
+    }
+    vec3 moon = mix(vec3(1.08, 1.02, 1.02), vec3(.84, .70, .84), .85 * seas) * (.84 + .26 * craters + rim) * (1. - .26 * dot(m, m) * dot(m, m)) * mix(1., .80, smoothstep(.1, 1.1, dot(m, vec2(-.75, -.5))));
+    c = mix(c, moon * moon * (1.26 + .05 * uBright), open * smoothstep(MOON_R + px, MOON_R - px, r));
   }
   c = finish(dream(c), uBright);
   gl_FragColor = vec4(c + (hash(gl_FragCoord.xy) - .5) / 255., 1.);

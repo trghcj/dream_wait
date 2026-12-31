@@ -13,7 +13,8 @@ float wrapNoise(vec2 p, float n) {
   return mix(mix(hash(mod(i, n)), hash(mod(i + vec2(1, 0), n)), f.x), mix(hash(mod(i + vec2(0, 1), n)), hash(mod(i + 1., n)), f.x), f.y);
 }
 float height(vec2 u) {
-  float h = .5 * wrapNoise(u * 6., 6.) + .22 * wrapNoise(u * 17., 17.) + .05 * wrapNoise(u * 60., 60.) + .025 * wrapNoise(u * 190., 190.);
+  float bend = 1.5 * wrapNoise(u * 4., 4.) + .5 * wrapNoise(u * 11. + 3., 11.), crest = .5 + .5 * sin(6.2832 * (u.y * 24. + u.x * 5. + bend));
+  float h = .34 * pow(crest, 1.5) * (.35 + .9 * wrapNoise(u * 5. + 9., 5.)) + .42 * wrapNoise(u * 6., 6.) + .22 * wrapNoise(u * 17., 17.) + .05 * wrapNoise(u * 60., 60.) + .025 * wrapNoise(u * 190., 190.);
   vec2 g = u * 15., c = floor(g);
   for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
     vec2 id = mod(c + vec2(x, y), 15.);
@@ -21,7 +22,7 @@ float height(vec2 u) {
     float a = 6.283 * hash(id + 57.), s = .75 + .5 * hash(id + 83.);
     vec2 d = mat2(cos(a), -sin(a), sin(a), cos(a)) * (g - at + .16 * (vec2(wrapNoise(u * 45., 45.), wrapNoise(u * 45. + 9., 45.)) - .5)) / s;
     float r = length(d * vec2(1.9, 3.2));
-    h += .16 * smoothstep(.75, 1.15, r) * smoothstep(1.9, 1.15, r) - .62 * smoothstep(1.1, .25, r) * step(.16, hash(id + 11.));
+    h += .16 * smoothstep(.75, 1.15, r) * smoothstep(1.9, 1.15, r) - .62 * smoothstep(1.1, .25, r) * step(.86, hash(id + 11.));
   }
   return h;
 }
@@ -84,7 +85,7 @@ void main() {
   float az = atan(v.x, -v.z), el = asin(-v.y);
   float z = ground.z;
   // distance to the waterline: negative on the sand. Its small bends fade out far away, where they would look like teeth
-  float line = 1.25 + .34 * z / uSqueeze + .55 * sin(z * .11 + .6) * smoothstep(60., 0., -z) + .10 * sin(z * .9 + 1.) * exp(-far * .07);
+  float line = 2.05 + .33 * z / uSqueeze + .95 * sin(z * .085 + .5) * smoothstep(60., 0., -z) + (.16 * sin(z * .72 + 1.) + .07 * sin(z * 1.9)) * exp(-far * .06);
   // four waves a loop run up the sand and back, so the loop has no seam
   float swash = .17 * sin(uTurn * 4. + z * .16) + .07 * sin(uTurn * 6. - z * .37), reach = ground.x - line + .22;
   float d = ground.x - line + swash, thin = 1. + far * .035, turns = uTurn / 6.28318;
@@ -120,21 +121,25 @@ void main() {
   float open = smoothstep(.1, 5., d);
   vec2 lean = (r1 * .20 + r2 * .13 + r3 * .22) * (.30 + .70 * open);
   // low waves roll in and die at the edge
-  float along = 1.6 * noise(vec2(z * .13, 3.)) + .5 * noise(vec2(z * .5, 8.)), roll = fract(d / 5.5 + turns * 4. + along);
-  float crest = smoothstep(0., .16, roll) * smoothstep(.62, .16, roll), high = smoothstep(.3, 1.6, d) * smoothstep(13., 4., d) * exp(-far / 45.);
-  lean.x += (smoothstep(.0, .08, roll) * smoothstep(.17, .08, roll) * -.16 + smoothstep(.16, .3, roll) * smoothstep(.6, .3, roll) * .05) * high;
+  float along = 1.3 * noise(vec2(z * .10, 3.)) + .35 * noise(vec2(z * .45, 8.)), roll = fract(d / 4.6 + turns * 4. + along);
+  float crest = smoothstep(0., .16, roll) * smoothstep(.62, .16, roll), high = smoothstep(.2, 1.3, d) * smoothstep(21., 7., d) * exp(-far / 60.);
+  lean.x += (smoothstep(.0, .08, roll) * smoothstep(.17, .08, roll) * -.26 + smoothstep(.16, .3, roll) * smoothstep(.6, .3, roll) * .09) * high;
   vec3 up = normalize(vec3(-lean.x, 1., -lean.y)), back = reflect(v, up);
   float skim = pow(1. - clamp(dot(-v, up), 0., 1.), 4.);
   vec3 seen = mirror(atan(back.x, -back.z), abs(asin(clamp(back.y, -1., 1.))) + .004, 2.6);
   float depth = 1. - exp(-max(d, 0.) * .34);
-  vec3 under = mix(sand * vec3(.80, .92, .88), vec3(.045, .150, .235), smoothstep(0., .55, depth));
-  under = mix(under, vec3(.018, .060, .135), smoothstep(.45, 1., depth)) * (1. + .22 * crest * high);
+  vec3 under = mix(sand * vec3(.80, .92, .88), vec3(.090, .210, .360), smoothstep(0., .55, depth));
+  under = mix(under, vec3(.030, .060, .185), smoothstep(.45, 1., depth)) * (1. + .55 * crest * high);
+  under += vec3(.16, .20, .40) * smoothstep(.02, .12, roll) * smoothstep(.34, .12, roll) * high;       // moonlight through the back of each wave
   vec3 sea = mix(under, seen, clamp(.10 + .92 * skim, 0., .95) * smoothstep(-.1, 1.2, d));
   float off = (az * uSqueeze - MOON_AZ) / uSqueeze;
-  float path = exp(-pow(off / (.016 + .10 * el), 2.)) + .30 * exp(-pow(off / (.06 + .26 * el), 2.));
+  float path = exp(-pow(off / (.030 + .12 * el), 2.)) + .34 * exp(-pow(off / (.10 + .32 * el), 2.));
   // where a pixel covers several ripples, their glitter blends instead of breaking into blocks
   float ripple = r1.y * .7 + r2.x * .8 + r3.x * .5, blend = clamp(fwidth(ripple) * 1.5, 0., .5), glint = smoothstep(.02 - blend, .17 + blend, ripple);
   sea += vec3(.92, .72, 1.) * path * (.40 + .30 * uBright) * mix(.62, .22 + 1.75 * glint, exp(-far / 120.)) * smoothstep(.62, .02, el);
+  // the lights of the city stand in the water as long, broken columns
+  vec3 lamps = textureLod(uPano, panorama(az + lean.x * .05, .014, uSqueeze), 2.2).rgb + textureLod(uPano, panorama(az + lean.y * .08, .034, uSqueeze), 2.6).rgb;
+  sea += max(lamps - vec3(.62, .50, .84), 0.) * vec3(1.25, .85, .80) * exp(-el / .075) * (.45 + 1.1 * glint) * smoothstep(.10, .24, az * uSqueeze) * smoothstep(1., 9., d);
   sea *= 1. - .45 * shade;
 
   // foam: a lacy edge, thin webs left behind it, and a line on each rolling wave
@@ -145,9 +150,12 @@ void main() {
   vec3 c = mix(sand, sea, smoothstep(-.06 * thin, .16 * thin, d));
   float foam = exp(-pow((d - .10) / (.13 * thin), 2.)) * (.55 + .55 * web)
     + smoothstep(.0, .2, d) * exp(-d / (.9 * thin)) * smoothstep(.30, .75, web * .75 + soft * .5) * .75
-    + smoothstep(.03, .10, roll) * smoothstep(.30, .11, roll) * high * smoothstep(.42, .85, soft + .45 * web) * .85;
+    + smoothstep(.03, .10, roll) * smoothstep(.30, .11, roll) * high * smoothstep(.34, .80, soft + .45 * web) * .95;
   c = mix(c, (vec3(.62, .56, .84) * (.80 + .20 * web) + vec3(.16, .12, .30) * exp(-far / 26.)), clamp(foam, 0., .93) * smoothstep(-.25 * thin, .04, d) * exp(-far / 260.));
 
+  // a little light always sleeps in the wet edge, and wakes in patches
+  float asleep = smoothstep(.40, .72, noise(vec2(z * .55, 5. + .8 * sin(uTurn))));
+  c += vec3(.42, .40, 1.) * asleep * (.42 * exp(-pow((d - .12) / (.16 * thin), 2.)) + .13 * exp(-pow((d - .2) / (.9 * thin), 2.))) * exp(-far / 70.) * (.55 + .6 * web);
   // glowing plankton: a blue line that runs from the front of the beach to the mountains
   if (uWave > 0.) {
     float s = log(max(1., 8. - z)) / log(170.), head = .30 + uWave * 1.0, tail = head - s;

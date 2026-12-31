@@ -1,13 +1,13 @@
 # Dreams wait
 
-A midnight garden by the sea. A pistol in lilac camouflage breaks up into pastel butterflies under the moon and
-comes back together, one move per beat at a steady 66 beats a minute. Flowers open as the parts click in, blossom
+A midnight garden by the sea. A futuristic rifle in olive, black and bronze floats together from eleven
+pieces under the moon, then breaks up into pastel butterflies, one move per beat at a steady 66 beats a minute. Flowers open as the parts click in, blossom
 petals fall, and the lights of a far city swell with the beat.
 A seamless 18-beat loop in the browser, built with Three.js. There is also a small desktop window for it.
 
-<img src="public/still.jpg" width="640" alt="A pistol in lilac camouflage over a moonlit beach with pastel butterflies, flowers, blossom trees, mountains and a far city">
+<img src="public/still.jpg" width="640" alt="A futuristic olive and black rifle over a moonlit beach with pastel butterflies, flowers, pines, mountains and a far city">
 
-The pistol is a fictional shape made of five display parts. It is not a model of a real one.
+The rifle is a fictional shape made only to be looked at. It is not a model of a real one.
 
 ## Music
 

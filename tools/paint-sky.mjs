@@ -7,7 +7,8 @@ import { createServer } from 'vite';
 const [width = '4096', file = 'public/panorama.webp'] = process.argv.slice(2);
 const server = await createServer({ server: { port: 4190, strictPort: true } });
 await server.listen();
-const browser = await chromium.launch({ channel: 'msedge', args: ['--use-angle=d3d11', '--ignore-gpu-blocklist'] });
+// through OpenGL: Direct3D takes minutes to prepare this much shader code
+const browser = await chromium.launch({ channel: 'msedge', args: ['--use-angle=gl', '--ignore-gpu-blocklist'] });
 try {
   const page = await browser.newPage();
   await page.goto(`http://localhost:4190/tools/paint-sky.html?width=${width}`, { waitUntil: 'commit' });

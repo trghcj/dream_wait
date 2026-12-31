@@ -33,17 +33,17 @@ vec3 dream(vec3 c) {
   vec3 soft = mix(vec3(.030, .040, .140), vec3(.270, .290, .660), smoothstep(0., .34, l));
   soft = mix(soft, vec3(.900, .660, .860), smoothstep(.27, .64, l));
   soft = mix(soft, vec3(1., .950, .970), smoothstep(.62, .98, l));
-  return mix(c, soft, .55);
+  return mix(c, soft, .34 * smoothstep(.16, -.04, c.r - c.b));        // lamps and other warm lights keep their color
 }
 /** rose light low in the sky, strongest under the moon */
 vec3 blush(float az, float el) {
-  return (vec3(.420, .130, .270) * exp(-el / .085) + vec3(.080, .025, .100) * exp(-el / .24)) * (.62 + .38 * smoothstep(-.7, .5, az));
+  return (vec3(.200, .070, .140) * exp(-el / .070) + vec3(.080, .025, .100) * exp(-el / .24)) * (.62 + .38 * smoothstep(-.7, .5, az));
 }
 `;
 
 /** Where a direction lies in the painted panorama: 160 degrees wide, 60 high, finer near the horizon. */
 export const PANORAMA = /* glsl */ `
-const float WIDE = 2.7925, HIGH = 1.0472, MOON_AZ = .400, MOON_EL = .205;
+const float WIDE = 2.7925, HIGH = 1.0472, MOON_AZ = .405, MOON_EL = .200, MOON_R = .060;
 vec2 panorama(float az, float el, float squeeze) {
   return vec2(az * squeeze / WIDE + .5, sqrt(clamp(el, 0., HIGH) / HIGH));
 }

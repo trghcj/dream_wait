@@ -4,11 +4,16 @@ export const LOOP_BEATS = 18;
 export type Vec3 = [number, number, number];
 export type PartName = 'slide' | 'barrel' | 'spring' | 'frame' | 'magazine';
 
+/** smaller pieces that float in by themselves */
+export type ModuleName = 'muzzle' | 'hand' | 'plates' | 'beam' | 'optic' | 'rest';
+
 export interface Frame {
   /** center of the pistol; the sand is at y = 0. Rotation in radians. */
   pistol: { position: Vec3; rotation: Vec3 };
   /** offset of each part from its assembled place */
   parts: Record<PartName, Vec3>;
+  /** how far each smaller piece has drifted from its place: 0 joined, 1 floating free */
+  adrift: Record<ModuleName, number>;
   /** 0 solid, 1 all butterflies */
   dissolve: number;
   /** progress of the impact sand, unseen at 0 and at 1 */
@@ -34,7 +39,10 @@ export interface Frame {
 
 /** beats on which something clicks in */
 export const SNAPS = [4, 5, 6, 8];
-const JOINTS: Record<number, Vec3> = { 4: [0.05, 1.72, 0.2], 5: [-0.75, 1.45, 0.2], 6: [0, 0.55, 0], 8: [1.05, -0.85, 0] };
+/** where sparks fly; the sight, on 7, joins without a click but not without a sparkle */
+const JOINTS: Record<number, Vec3> = { 4: [-1.2, 1.44, 0.15], 5: [-0.3, 1.25, 0.25], 6: [0.2, 0.22, 0.15], 7: [0, 0.68, 0.1], 8: [1.25, -0.1, 0.1] };
+/** the beat on which each smaller piece joins. They leave together, gently, and take their time coming home */
+const JOINS: Record<ModuleName, number> = { muzzle: 4, hand: 4, plates: 5, beam: 6, optic: 7, rest: 8 };
 /** how hard each beat pushes; the rest get GENTLE */
 const PUSH: Record<number, number> = { 1: 0.7, 2: 0.8, 3: 0.5, 4: 0.9, 5: 0.9, 6: 1, 7: 0.75, 8: 1 };
 const GENTLE = 0.42;
@@ -87,7 +95,8 @@ export function frameAt(beat: number): Frame {
   const lock = snap(5.4, 6, b), away = drop * (1 - 0.5 * snap(6.5, 7, b)) * (1 - snap(7.45, 8, b));
   const slide = mix3(HOME, APART.slide, open * (1 - lock));
   const riding = (from: Vec3, on: number): Vec3 => (b < on ? mix3(mix3(HOME, from, open), slide, snap(on - 0.55, on, b)) : [...slide]);
-  const last = SNAPS.find((s) => s <= b && b < s + 0.9);
+  const last = Object.keys(JOINTS).map(Number).find((s) => s <= b && b < s + 0.9);
+  const adrift = Object.fromEntries(Object.entries(JOINS).map(([name, on], i) => [name, ease(1.1 + 0.12 * i, 2.9 + 0.12 * i, b) * (1 - ease(on - 1.7, on, b))])) as Record<ModuleName, number>;
 
   return {
     pistol: { position: [0, y + 0.05 * Math.sin(turn * 4) * lift * (1 - hang), 0], rotation: [0, 0.16 * Math.sin(turn * 2) * lift * (1 - hang), tilt] },
@@ -95,6 +104,7 @@ export function frameAt(beat: number): Frame {
       slide, barrel: riding(APART.barrel, 4), spring: riding(APART.spring, 5),
       frame: [...HOME], magazine: mix3(HOME, APART.magazine, away),
     },
+    adrift,
     dissolve: ease(11, 13.2, b) * (1 - ease(13.6, 16, b)),
     splash: b > IMPACT && b < 3 ? (b - IMPACT) / (3 - IMPACT) : 0,
     pulse: pulseAt(b),

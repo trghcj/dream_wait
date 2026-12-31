@@ -42,6 +42,7 @@ ${WINGS}${PATH}
 void main() {
   float t = uSeconds * .62 + 40. * dice.w, beat = uSeconds * (9. + 4. * dice.x) + 6.3 * dice.y;
   vec3 at = path(t), way = path(t + .06) - at, ahead = normalize(vec3(way.x, abs(way.y) + .75 * length(way) + .01, way.z * .5));
+  at += vec3(.022 * sin(beat * .37), .030 * cos(beat), 0.);                   // every stroke lifts them a little
   float glide = smoothstep(.1, .9, sin(t * .9 + 6.3 * dice.z));              // now and then they glide
   vWing = position.xy; vHue = dice.z; vSeen = 1.; vGlow = .95 + .8 * uPulse;
   gl_Position = projectionMatrix * viewMatrix * vec4(butterfly(at, ahead, mix(.25 + .95 * sin(beat), .35 + .12 * sin(beat * .3), glide), .125 + .075 * dice.y), 1.);
@@ -55,7 +56,7 @@ void main() {
   float t = uSeconds * .62 + 40. * dice.w, a = 6.2832 * lag.y;
   vec3 at = path(t - .04 - lag.x * 1.15) + vec3(cos(a * 7.), sin(a * 5.) - 1.1, 0.) * .075 * lag.x;
   vec4 view = viewMatrix * vec4(at, 1.);
-  vec3 hue = dice.z < .5 ? vec3(.50, .78, 1.) : dice.z < .76 ? vec3(.78, .62, 1.) : vec3(1., .62, .84);
+  vec3 hue = dice.z < .34 ? vec3(.50, .78, 1.) : dice.z < .60 ? vec3(.78, .62, 1.) : dice.z > .82 ? vec3(1., .94, 1.) : vec3(1., .62, .84);
   vDust = vec4(mix(hue, vec3(1., .94, 1.), .35 * lag.y), pow(1. - lag.x, 1.5) * (.50 + .35 * sin(uSeconds * 5. + a * 9.)) * (.8 + .3 * uPulse));
   gl_Position = projectionMatrix * view;
   gl_PointSize = uSize * (3.6 + 4.6 * lag.y * lag.y) * (1. - .5 * lag.x) / -view.z;
@@ -71,13 +72,16 @@ float lobe(vec2 p, vec2 c, vec2 r, float a) { p -= c; p = vec2(cos(a) * p.x + si
 void main() {
   vec2 p = vec2(abs(vWing.x), vWing.y);
   float fore = lobe(p, vec2(.50, .36), vec2(.56, .33), .55), hind = lobe(p, vec2(.36, -.34), vec2(.40, .36), -.60);
+  // some have rounder wings, some have tails
+  float kind = fract(vHue * 7.); if (kind > .62) hind = max(hind, lobe(p, vec2(.44, -.66), vec2(.10, .26), .22)); else if (kind < .25) fore = max(fore, lobe(p, vec2(.52, .30), vec2(.46, .42), .2));
   float wing = max(fore, hind), soft = fwidth(wing) + .001, close = smoothstep(.10, .03, soft), body = 1. - length(vec2(p.x / .045, (p.y - .05) / .42));
   float a = max(smoothstep(-soft, soft, wing), smoothstep(-.2, .2, body));
   if (a < .35 || vSeen <= 0.) discard;
   float vein = .5 + .5 * cos(atan(p.y, p.x + .05) * 26.), rim = smoothstep(.30, .10, wing), spot = smoothstep(.55, .85, vein) * smoothstep(.05, .10, wing) * smoothstep(.20, .14, wing);
   float inner = smoothstep(.1, .8, wing + .25 * vHue);
-  // half of them blue, the others lavender and rose
-  vec3 blue = vHue < .5 ? mix(vec3(.24, .48, 1.), vec3(.58, .86, 1.), inner) : vHue < .76 ? mix(vec3(.46, .30, .98), vec3(.78, .64, 1.), inner) : mix(vec3(.96, .40, .74), vec3(1., .72, .90), inner);
+  // soft blue, lavender, rose and white, and each a little different
+  vec3 blue = vHue < .34 ? mix(vec3(.24, .48, 1.), vec3(.58, .86, 1.), inner) : vHue < .60 ? mix(vec3(.46, .30, .98), vec3(.78, .64, 1.), inner) : vHue > .82 ? mix(vec3(.66, .62, .96), vec3(1., .96, 1.), inner) : mix(vec3(.96, .40, .74), vec3(1., .72, .90), inner);
+  blue = mix(blue, blue.brg, .16 * fract(vHue * 23.));
   vec3 c = blue * (.80 + .20 * vein) * vGlow + vec3(.48, .38, .50) * smoothstep(.35, .75, wing) * vGlow * .45;
   c = mix(c, vec3(.085, .040, .170), rim * mix(.55, .88, close));
   c = mix(c, vec3(1., .88, .97), spot * rim * .85 * close);

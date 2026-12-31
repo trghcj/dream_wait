@@ -6,7 +6,7 @@ const dist = (v: Vec3) => Math.hypot(...v);
 
 /** Every value that is always visible. splash and wave are left out: they are progress, unseen at both 0 and 1. */
 function flatten(f: Frame): number[] {
-  return [...f.pistol.position, ...f.pistol.rotation, ...PARTS.flatMap((p) => f.parts[p]),
+  return [...f.pistol.position, ...f.pistol.rotation, ...PARTS.flatMap((p) => f.parts[p]), ...Object.values(f.adrift),
     f.dissolve, f.sky, f.tent, f.bloom, f.camera.azimuth, f.camera.elevation, f.camera.distance];
 }
 
@@ -48,6 +48,14 @@ describe('the parts', () => {
     expect(dist(at(7).magazine)).toBeLessThan(0.7 * dist(at(6).magazine));
     expect(dist(at(7).magazine)).toBeGreaterThan(0.2);
     expect(dist(at(8).magazine)).toBeCloseTo(0, 5);
+  });
+  test('the smaller pieces float in one after another, and all are home by beat 8', () => {
+    const joins = { muzzle: 4, hand: 4, plates: 5, beam: 6, optic: 7, rest: 8 } as const;
+    for (const [name, on] of Object.entries(joins) as [keyof typeof joins, number][]) {
+      expect(frameAt(1).adrift[name]).toBe(0);
+      expect(frameAt(on - 1.2).adrift[name], name).toBeGreaterThan(0.6);
+      for (const b of [on, 9, 13, 17]) expect(frameAt(b).adrift[name], name).toBe(0);
+    }
   });
   test('sparks fly where and when something clicks in', () => {
     for (const b of SNAPS) {
