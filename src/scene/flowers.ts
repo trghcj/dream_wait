@@ -10,8 +10,8 @@ void main() {
   float wind = .07 * sin(uSeconds * 1.1 + place.x * 1.3 + place.y) + .03 * sin(uSeconds * 2.7 + 9. * dice.x);
   vec2 lean = vec2(wind + .10 * (dice.x - .5), .06 * sin(uSeconds * .9 + place.y * 2.) + .05);
   float ripple = clamp(uBloom * 1.25 - .25 * dice.z, 0., 1.), nod = .30 + .75 * dice.x;
-  // white, blue, violet, and a few red poppies
-  vec3 hue = dice.w < .34 ? vec3(.74, .98, 1.55) : dice.w < .70 ? vec3(.16, .40, 1.) : dice.w < .88 ? vec3(.52, .32, 1.) : vec3(.95, .12, .20);
+  // moon white, baby blue, lavender and rose
+  vec3 hue = dice.w < .26 ? vec3(1.42, 1.22, 1.46) : dice.w < .50 ? vec3(.62, .88, 1.56) : dice.w < .74 ? vec3(.96, .72, 1.50) : vec3(1.50, .84, 1.34);
   vec3 p, green = vec3(.030, .095, .105);
   vPetal = vec3(0.); vGlow = vec3(0.);
   if (kind < .5) {                           // stem
@@ -26,13 +26,13 @@ void main() {
     p.y += tall;
     // petals toward the moon are lighter; the rest of the light comes from inside the flower
     vColor = hue * (.40 + .24 * cos(a - 1.2) + .10 * dice.x);
-    vGlow = mix(hue, vec3(.75, .90, 1.), .30) * (.14 + .85 * ripple + .30 * uPulse);
+    vGlow = mix(hue, vec3(1., .84, .95), .30) * (.14 + .85 * ripple + .30 * uPulse);
     vPetal = vec3(along, across, 1.);
   } else if (kind < 2.5) {                   // heart
     float a = part.y * 1.0472;
     vec3 q = vec3(cos(a), 0., sin(a)) * size * .17 * along + vec3(0., .036 * (1.3 - along), 0.);
     p = vec3(q.x, cos(nod) * q.y - sin(nod) * q.z + tall, sin(nod) * q.y + cos(nod) * q.z);
-    vColor = vec3(1., .78, .34) * (.55 + .55 * ripple + .3 * uPulse);
+    vColor = vec3(1., .80, .52) * (.55 + .55 * ripple + .3 * uPulse);
   } else {                                   // leaf
     float a = part.y * 2.4 + 6.28 * dice.z, w = .028 * sin(3.1416 * (.06 + .9 * along)), l = tall * .55;
     p = vec3(cos(a), 0., sin(a)) * along * l * .55 + vec3(-sin(a), 0., cos(a)) * across * w + vec3(0., tall * .12 + l * (along - .55 * along * along), 0.);
@@ -55,7 +55,7 @@ void main() {
   p = vec3(c * p.x, p.y, s * p.x);
   p.xz += (vec2(wind, .05) + (dice.xy - .5) * .9) * t * t * place.z;
   p.xz += place.xy;
-  vColor = mix(vec3(.010, .030, .045), mix(vec3(.05, .16, .17), vec3(.11, .22, .34), dice.z), t) * (.8 + .5 * uBloom) * mix(1., .55, smoothstep(5., 26., -place.y));
+  vColor = mix(vec3(.010, .030, .045), mix(vec3(.08, .15, .21), vec3(.21, .19, .38), dice.z), t) * (.8 + .5 * uBloom) * mix(1., .55, smoothstep(5., 26., -place.y));
   gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.);
 }`;
 

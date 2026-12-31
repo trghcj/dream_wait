@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { frameAt, LOOP_BEATS, type Frame } from '../timeline';
 import { SETTINGS, type Quality } from '../quality';
 import { createFlowers } from './flowers';
+import { createGarden } from './garden';
 import { createGrains } from './grains';
 import { createPistol, flash } from './pistol';
 import { createShore } from './shore';
@@ -16,11 +17,11 @@ function mirrorSky(renderer: THREE.WebGLRenderer): THREE.Texture {
     vertexShader: 'varying vec3 v; void main() { v = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
     fragmentShader: /* glsl */ `varying vec3 v; void main() {
       vec3 d = normalize(v);
-      vec3 c = mix(vec3(.30, .30, .58), vec3(.06, .11, .32), smoothstep(0., .55, d.y));
-      c += vec3(.95, .45, .28) * smoothstep(.55, .98, dot(normalize(vec3(d.x, 0., d.z)), normalize(vec3(.45, 0., -.88)))) * smoothstep(.16, .0, abs(d.y));
+      vec3 c = mix(vec3(.52, .32, .60), vec3(.13, .11, .36), smoothstep(0., .55, d.y));
+      c += vec3(.95, .42, .52) * smoothstep(.55, .98, dot(normalize(vec3(d.x, 0., d.z)), normalize(vec3(.45, 0., -.88)))) * smoothstep(.16, .0, abs(d.y));
       c = mix(c, vec3(.07, .08, .14), smoothstep(.03, -.12, d.y));
-      c += vec3(8., 10.5, 16.) * smoothstep(.93, .995, dot(d, normalize(vec3(.62, .38, -.60))));
-      c += vec3(1.7, 2.3, 3.9) * smoothstep(.72, .95, dot(d, normalize(vec3(-.45, .75, .55))));
+      c += vec3(12.5, 9.8, 14.5) * smoothstep(.93, .995, dot(d, normalize(vec3(.62, .38, -.60))));
+      c += vec3(2.9, 2.1, 3.7) * smoothstep(.72, .95, dot(d, normalize(vec3(-.45, .75, .55))));
       gl_FragColor = vec4(c, 1.); }`,
   }));
   const maker = new THREE.PMREMGenerator(renderer);
@@ -50,9 +51,9 @@ function glow(color: string, size: number): THREE.Sprite {
 /** An army tent with a lamp inside and a low wall of sandbags, at the back of the beach. */
 function createTent() {
   const group = new THREE.Group();
-  const cloth = new THREE.MeshStandardMaterial({ color: 0x5a6640, roughness: 0.95, side: THREE.DoubleSide, emissive: 0xff9a3c, emissiveIntensity: 0 });
-  const dark = new THREE.MeshStandardMaterial({ color: 0x11150f, roughness: 1, side: THREE.DoubleSide, emissive: 0xffa84a, emissiveIntensity: 0 });
-  const bags = new THREE.MeshStandardMaterial({ color: 0x6d6a55, roughness: 1 });
+  const cloth = new THREE.MeshStandardMaterial({ color: 0x6c5c8c, roughness: 0.95, side: THREE.DoubleSide, emissive: 0xff9a72, emissiveIntensity: 0 });
+  const dark = new THREE.MeshStandardMaterial({ color: 0x1c1428, roughness: 1, side: THREE.DoubleSide, emissive: 0xffb07a, emissiveIntensity: 0 });
+  const bags = new THREE.MeshStandardMaterial({ color: 0x8a7c98, roughness: 1 });
   const W = 2.5, H = 2.7, L = 5.2;
   /** a flat piece from its corners */
   const sheet = (corners: number[][], m: THREE.Material) => {
@@ -74,7 +75,7 @@ function createTent() {
     group.add(bag);
   }
   group.rotation.y = 0.30;
-  const light = glow('rgba(255,170,80,0.95)', 7);
+  const light = glow('rgba(255,168,128,0.95)', 7);
   light.position.set(0, 1.1, 0.5);
   group.add(light);
   return {
@@ -95,12 +96,12 @@ export async function createScene(canvas: HTMLCanvasElement, quality: Quality) {
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(38, 1, 0.5, 90000);
   scene.environment = mirrorSky(renderer);
   const sky = await createSky(quality === 'low'), shore = createShore(renderer, sky.texture, sky.corners);
-  const pistol = createPistol(), grains = createGrains(pistol.pieces, pistol.group.matrixWorld), tent = createTent(), flowers = createFlowers();
-  const moon = new THREE.DirectionalLight(0xa9c8ff, 3.6), fill = new THREE.DirectionalLight(0x9dbaff, 2.3);
+  const pistol = createPistol(), grains = createGrains(pistol.pieces, pistol.group.matrixWorld), tent = createTent(), flowers = createFlowers(), garden = createGarden();
+  const moon = new THREE.DirectionalLight(0xe6ccff, 3.6), fill = new THREE.DirectionalLight(0xd9b6ff, 2.3);
   moon.position.set(6, 4.2, -4.6);
   fill.position.set(-4, 5, 7);
   // a little heap where the muzzle goes in
-  const heap = new THREE.Mesh(new THREE.SphereGeometry(1, 40, 20, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x4a4e66, roughness: 1, envMapIntensity: 0.7 }));
+  const heap = new THREE.Mesh(new THREE.SphereGeometry(1, 40, 20, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x5f5478, roughness: 1, envMapIntensity: 0.7 }));
   const bumpy = heap.geometry.getAttribute('position');
   for (let i = 0; i < bumpy.count; i++) {
     const x = bumpy.getX(i), z = bumpy.getZ(i), k = 1 + 0.10 * Math.sin(x * 9 + z * 4) * Math.cos(z * 11);
@@ -108,7 +109,7 @@ export async function createScene(canvas: HTMLCanvasElement, quality: Quality) {
   }
   heap.geometry.computeVertexNormals();
   heap.position.set(-1.4, 0, 0);
-  scene.add(sky.mesh, shore.mesh, pistol.group, tent.group, ...flowers.objects, heap, moon, fill, ...grains.objects);
+  scene.add(sky.mesh, shore.mesh, pistol.group, tent.group, ...flowers.objects, ...garden.objects, heap, moon, fill, ...grains.objects);
 
   let now = quality, width = 1, height = 1, covered = 0;
   function fit() {
@@ -136,6 +137,7 @@ export async function createScene(canvas: HTMLCanvasElement, quality: Quality) {
       tent.group.position.set(-19 / squeeze, 0, -46);
       tent.update(f.tent);
       flowers.update(f, seconds);
+      garden.update(f, seconds, renderer.domElement.height / 2 / tan);
       sky.update(camera, squeeze, bright, f.pulse, f.passed, f.push, f.star, seconds);
       const [x, y] = f.pistol.position, stuck = Math.max(0, 1 - (y - 0.74) / 0.8);
       heap.visible = stuck > 0;
@@ -150,7 +152,7 @@ export async function createScene(canvas: HTMLCanvasElement, quality: Quality) {
     cover(pixels: number) { covered = pixels; },
     resize(w: number, h: number) { width = Math.max(1, w); height = Math.max(1, h); fit(); },
     setQuality,
-    dispose() { sky.dispose(); shore.dispose(); pistol.dispose(); grains.dispose(); tent.dispose(); flowers.dispose(); renderer.dispose(); },
+    dispose() { sky.dispose(); shore.dispose(); pistol.dispose(); grains.dispose(); tent.dispose(); flowers.dispose(); garden.dispose(); renderer.dispose(); },
   };
   // draw everything once now, or the picture would stutter when the swarm and the splash first appear
   for (const beat of [1, 4.2, 12]) made.draw(frameAt(beat), 0, 0);

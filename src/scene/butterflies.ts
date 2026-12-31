@@ -1,4 +1,4 @@
-/** Blue butterflies: the pistol breaks up into a swarm of them, and a few always fly around the flowers. */
+/** Pastel butterflies: the pistol breaks up into a swarm of them, and a few always fly around the flowers. */
 import * as THREE from 'three';
 import type { Frame } from '../timeline';
 import { WHIRL } from './pistol';
@@ -26,17 +26,19 @@ void main() {
   vec3 ahead = normalize(vec3(.75 * cos(a), .95, .40 * sin(a)));
   float size = (.036 + .100 * dice.w * dice.w * dice.w) * smoothstep(.02, .30, k) * (1. + .22 * uPulse);
   // those at the back are darker, which gives the swarm depth
-  vWing = position.xy; vHue = dice.z; vSeen = k; vGlow = (.80 + .6 * uPulse + .9 * smoothstep(.45, .05, k)) * mix(1., .34, k * smoothstep(.9, -1.7, at.z));
+  vWing = position.xy; vHue = dice.z; vSeen = k; vGlow = (.80 + .6 * uPulse + .9 * smoothstep(.45, .05, k)) * mix(1., .50, k * smoothstep(.9, -1.7, at.z));
   gl_Position = projectionMatrix * viewMatrix * vec4(k > 0. ? butterfly(at, ahead, flap, size) : vec3(0.), 1.);
 }`;
 
 /** `home` is the middle of the path of each of them. */
-const FEW = /* glsl */ `
-${WINGS}
+const PATH = /* glsl */ `
 vec3 path(float t) {
   vec3 w = .55 + .5 * dice.xyz;
   return home + vec3(sin(t * w.x + 6.3 * dice.x) + .4 * sin(t * w.y * 2.3), .38 * sin(t * w.y * 1.4 + 6.3 * dice.y) + .16 * sin(t * 3.1 * w.z), .7 * cos(t * w.z + 6.3 * dice.z)) * (.55 + .5 * dice.w);
 }
+`;
+const FEW = /* glsl */ `
+${WINGS}${PATH}
 void main() {
   float t = uSeconds * .62 + 40. * dice.w, beat = uSeconds * (9. + 4. * dice.x) + 6.3 * dice.y;
   vec3 at = path(t), way = path(t + .06) - at, ahead = normalize(vec3(way.x, abs(way.y) + .75 * length(way) + .01, way.z * .5));
@@ -45,7 +47,24 @@ void main() {
   gl_Position = projectionMatrix * viewMatrix * vec4(butterfly(at, ahead, mix(.25 + .95 * sin(beat), .35 + .12 * sin(beat * .3), glide), .125 + .075 * dice.y), 1.);
 }`;
 
-/** A morpho: bright blue wings with a dark, spotted rim. */
+/** Glowing dust that a butterfly leaves on its way; `lag` is how long ago it was there. */
+const TRAIL = /* glsl */ `
+attribute vec4 dice; attribute vec3 home; attribute vec2 lag; uniform float uSeconds, uPulse, uSize; varying vec4 vDust;
+${PATH}
+void main() {
+  float t = uSeconds * .62 + 40. * dice.w, a = 6.2832 * lag.y;
+  vec3 at = path(t - .04 - lag.x * 1.15) + vec3(cos(a * 7.), sin(a * 5.) - 1.1, 0.) * .075 * lag.x;
+  vec4 view = viewMatrix * vec4(at, 1.);
+  vec3 hue = dice.z < .5 ? vec3(.50, .78, 1.) : dice.z < .76 ? vec3(.78, .62, 1.) : vec3(1., .62, .84);
+  vDust = vec4(mix(hue, vec3(1., .94, 1.), .35 * lag.y), pow(1. - lag.x, 1.5) * (.50 + .35 * sin(uSeconds * 5. + a * 9.)) * (.8 + .3 * uPulse));
+  gl_Position = projectionMatrix * view;
+  gl_PointSize = uSize * (3.6 + 4.6 * lag.y * lag.y) * (1. - .5 * lag.x) / -view.z;
+}`;
+const DUST = /* glsl */ `
+varying vec4 vDust;
+void main() { float r = length(gl_PointCoord - .5) * 2.; gl_FragColor = vec4(vDust.rgb, vDust.a * (exp(-r * r * 9.) + .22 * smoothstep(1., 0., r)) * step(r, 1.)); }`;
+
+/** Bright pastel wings with a dark, spotted rim. */
 const FRAG = /* glsl */ `
 varying vec2 vWing; varying float vGlow, vHue, vSeen;
 float lobe(vec2 p, vec2 c, vec2 r, float a) { p -= c; p = vec2(cos(a) * p.x + sin(a) * p.y, cos(a) * p.y - sin(a) * p.x) / r; return 1. - length(p); }
@@ -56,11 +75,12 @@ void main() {
   float a = max(smoothstep(-soft, soft, wing), smoothstep(-.2, .2, body));
   if (a < .35 || vSeen <= 0.) discard;
   float vein = .5 + .5 * cos(atan(p.y, p.x + .05) * 26.), rim = smoothstep(.30, .10, wing), spot = smoothstep(.55, .85, vein) * smoothstep(.05, .10, wing) * smoothstep(.20, .14, wing);
-  vec3 blue = mix(vec3(.05, .30, 1.), vec3(.22, .72, 1.), smoothstep(.1, .8, wing + .35 * vHue));
-  blue = mix(blue, vec3(.52, .42, 1.), .55 * step(.86, vHue));               // a few are violet
-  vec3 c = blue * (.80 + .20 * vein) * vGlow + vec3(.25, .45, .6) * smoothstep(.35, .75, wing) * vGlow * .45;
-  c = mix(c, vec3(.012, .022, .075), rim * mix(.55, .88, close));
-  c = mix(c, vec3(.75, .90, 1.), spot * rim * .85 * close);
+  float inner = smoothstep(.1, .8, wing + .25 * vHue);
+  // half of them blue, the others lavender and rose
+  vec3 blue = vHue < .5 ? mix(vec3(.24, .48, 1.), vec3(.58, .86, 1.), inner) : vHue < .76 ? mix(vec3(.46, .30, .98), vec3(.78, .64, 1.), inner) : mix(vec3(.96, .40, .74), vec3(1., .72, .90), inner);
+  vec3 c = blue * (.80 + .20 * vein) * vGlow + vec3(.48, .38, .50) * smoothstep(.35, .75, wing) * vGlow * .45;
+  c = mix(c, vec3(.085, .040, .170), rim * mix(.55, .88, close));
+  c = mix(c, vec3(1., .88, .97), spot * rim * .85 * close);
   c = mix(c, vec3(.02, .02, .05), smoothstep(-.1, .3, body));
   gl_FragColor = vec4(c, 1.);
 }`;
@@ -96,8 +116,18 @@ export function createButterflies(shared: Record<string, THREE.IUniform>) {
     g.setAttribute('dice', new THREE.InstancedBufferAttribute(dice, 4));
   };
   fill(few, new Float32Array(HOMES.flat()), Float32Array.from({ length: HOMES.length * 4 }, (_, i) => Math.abs((Math.sin(i * 127.1 + 3) * 43758.5453) % 1)));
+  const LONG = 26, count = HOMES.length * LONG, dust = new THREE.BufferGeometry(), paths = few.geometry;
+  const each = (name: string, size: number, value: (butterfly: number, step: number, n: number) => number) =>
+    dust.setAttribute(name, new THREE.BufferAttribute(Float32Array.from({ length: count * size }, (_, i) => { const p = Math.floor(i / size); return value(Math.floor(p / LONG), p % LONG, i % size); }), size));
+  each('position', 3, () => 0);
+  each('home', 3, (b, _, n) => paths.getAttribute('home').array[b * 3 + n]);
+  each('dice', 4, (b, _, n) => paths.getAttribute('dice').array[b * 4 + n]);
+  each('lag', 2, (b, s, n) => (n ? Math.abs((Math.sin((b * LONG + s) * 91.7) * 43758.5453) % 1) : (s + 1) / LONG));
+  const trails = new THREE.Points(dust, new THREE.ShaderMaterial({ vertexShader: TRAIL, fragmentShader: DUST, uniforms, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  trails.frustumCulled = false;
+  trails.renderOrder = 4;
   return {
-    objects: [swarm, few],
+    objects: [swarm, few, trails],
     /** gives every butterfly of the swarm a place on the pistol */
     setHomes: (home: Float32Array, dice: Float32Array) => fill(swarm, home, dice),
     update(f: Frame, seconds: number) {
@@ -105,6 +135,6 @@ export function createButterflies(shared: Record<string, THREE.IUniform>) {
       uniforms.uPulse.value = f.pulse;
       swarm.visible = f.dissolve > 0;
     },
-    dispose() { for (const m of [swarm, few]) { m.geometry.dispose(); m.material.dispose(); } },
+    dispose() { for (const m of [swarm, few, trails]) { m.geometry.dispose(); m.material.dispose(); } },
   };
 }

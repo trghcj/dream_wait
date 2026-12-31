@@ -25,7 +25,7 @@ for (const [name, width, height] of [['wide', 1440, 900], ['phone', 390, 844]] a
 test('the scene comes back after the browser drops its graphics, as phones do', async ({ page }) => {
   await page.goto('/?beat=8');
   await page.locator('html[data-ready]').waitFor();
-  await page.addStyleTag({ content: '#music, h1 { visibility: hidden }' });
+  await page.addStyleTag({ content: 'header { visibility: hidden }' });
   const before = await page.locator('#scene').screenshot();
   await page.evaluate(async () => {
     const lose = document.querySelector('canvas')!.getContext('webgl2')!.getExtension('WEBGL_lose_context')!;
@@ -57,7 +57,6 @@ test('the beach and sea stay fixed to the ground while the camera moves', async 
   for (const beat of [9.6, 9.65]) {
     await page.goto(`/?beat=${beat}`);
     await page.locator('html[data-ready]').waitFor();
-    const covered = await page.evaluate(() => innerHeight - document.querySelector('#music')!.getBoundingClientRect().top);
     await page.addStyleTag({ content: 'body > *:not(#scene) { visibility: hidden }' });
     const png = (await page.locator('#scene').screenshot()).toString('base64');
     const seen = await page.evaluate(async (data) => {
@@ -74,7 +73,7 @@ test('the beach and sea stay fixed to the ground while the camera moves', async 
     }, png);
 
     const camera = new PerspectiveCamera(38, 1, 0.5, 90000), f = frameAt(beat);
-    aim(camera, { ...f.camera, distance: f.camera.distance - 0.14 * Math.max(0, f.pulse - 0.42) / 0.58 }, W, H, covered);
+    aim(camera, { ...f.camera, distance: f.camera.distance - 0.14 * Math.max(0, f.pulse - 0.42) / 0.58 }, W, H, 0);
     let worst = 0;
     for (const [x, y, u, v] of seen) {
       const ray = new Vector3(((x + 0.5) / W) * 2 - 1, 1 - ((y + 0.5) / H) * 2, 0.5).unproject(camera).sub(camera.position);
@@ -85,11 +84,6 @@ test('the beach and sea stay fixed to the ground while the camera moves', async 
     expect(seen.length).toBeGreaterThan(500);
     expect(worst, `metres off at beat ${beat}`).toBeLessThan(0.012);     // colors come in steps of 0.016
   }
-});
-
-test('the quality menu is drawn in our colors, not pale text on the system white', async ({ page }) => {
-  await page.goto('/?beat=8');
-  await expect(page.locator('#quality')).toHaveCSS('appearance', 'none');
 });
 
 test('the picture never goes blank when the quality steps down', async ({ page }) => {

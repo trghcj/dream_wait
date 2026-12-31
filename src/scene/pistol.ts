@@ -34,7 +34,7 @@ vec3 whirlAt(vec3 spot, vec4 dice, float k) {
 
 const uDissolve = { value: 0 }, uFlash = { value: 0 };
 
-/** `camo` paints dark green, brown and pale patches over the color */
+/** `camo` paints plum, rose and pale lilac patches over the color */
 function material(color: number, metalness: number, roughness: number, worn: number, camo = 0): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ color, metalness, roughness });
   m.onBeforeCompile = (s) => {
@@ -51,31 +51,31 @@ function material(color: number, metalness: number, roughness: number, worn: num
         if (uDissolve > 0. && left < 0.) discard;
         vec3 cut = vSpot * vec3(2.6, 3.4, 2.) + .35 * noise3(vSpot * 9.);
         float one = noise3(cut + 4.), two = noise3(cut * 1.25 + 31.), three = noise3(cut * 1.5 + 77.);
-        vec3 patches = mix(diffuseColor.rgb, vec3(.018, .034, .022), smoothstep(.52, .54, one));
-        patches = mix(patches, vec3(.115, .072, .036), smoothstep(.60, .62, two));
-        patches = mix(patches, vec3(.150, .150, .095), smoothstep(.67, .69, three));
+        vec3 patches = mix(diffuseColor.rgb, vec3(.070, .036, .135), smoothstep(.52, .54, one));
+        patches = mix(patches, vec3(.440, .130, .235), smoothstep(.60, .62, two));
+        patches = mix(patches, vec3(.560, .440, .640), smoothstep(.67, .69, three));
         diffuseColor.rgb = mix(diffuseColor.rgb, patches, uCamo);
         float side = abs(normalize(vFlat).z);
         float edge = smoothstep(.10, .30, side) * smoothstep(.97, .80, side);
         float rub = edge * smoothstep(.34, .72, noise3(vSpot * 7.) * .65 + noise3(vSpot * 41.) * .35 + .1);
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.62, .62, .58), rub * uWorn);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.78, .66, .76), rub * uWorn);
         diffuseColor.rgb *= .90 + .2 * noise3(vSpot * 60.);`)
       .replace('#include <roughnessmap_fragment>', /* glsl */ `#include <roughnessmap_fragment>
         roughnessFactor = clamp(roughnessFactor + (noise3(vSpot * vec3(9., 30., 9.)) - .5) * .16 - rub * .15, .08, 1.);`)
       .replace('#include <emissivemap_fragment>', /* glsl */ `#include <emissivemap_fragment>
-        totalEmissiveRadiance += vec3(.28, .70, 1.6) * uFlash * (.05 + .75 * edge);
-        if (uDissolve > 0.) totalEmissiveRadiance += vec3(.22, .62, 1.8) * smoothstep(.05, 0., left);`);
+        totalEmissiveRadiance += vec3(1.25, .55, 1.3) * uFlash * (.05 + .75 * edge);
+        if (uDissolve > 0.) totalEmissiveRadiance += vec3(1.3, .50, 1.5) * smoothstep(.05, 0., left);`);
   };
   return m;
 }
 
 const MATERIALS = {
-  gun: material(0x3b4247, 0.78, 0.40, 0.85),
-  dark: material(0x0b0d0f, 0.55, 0.62, 0.25),
-  olive: material(0x4b5230, 0.05, 0.60, 0.22, 1),
-  oliveDark: material(0x2b2f18, 0.03, 0.74, 0.1, 0.8),
-  steel: material(0xaeb4b5, 0.95, 0.26, 0.4),
-  dot: material(0x9fe0ff, 0, 0.5, 0),
+  gun: material(0x4a4470, 0.78, 0.40, 0.85),
+  dark: material(0x150f22, 0.55, 0.62, 0.25),
+  olive: material(0x9a7fb8, 0.05, 0.60, 0.22, 1),
+  oliveDark: material(0x6b5088, 0.03, 0.74, 0.1, 0.8),
+  steel: material(0xdcc3cf, 0.95, 0.26, 0.4),
+  dot: material(0xffc4e4, 0, 0.5, 0),
 };
 type Finish = keyof typeof MATERIALS;
 

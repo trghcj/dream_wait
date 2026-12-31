@@ -1,6 +1,6 @@
 /** Sand, waterline and sea: one large plane that decides per pixel what it is. */
 import * as THREE from 'three';
-import { NOISE, PANORAMA } from './glsl';
+import { DREAM, NOISE, PANORAMA } from './glsl';
 
 const FULL = /* glsl */ `varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }`;
 
@@ -64,7 +64,7 @@ uniform float uSqueeze, uBright, uWave, uLamp, uTurn, uSoft;
 uniform vec4 uShadow;          // x, z, half length, strength
 uniform vec3 uTent, uCorner[4];
 uniform vec2 uSize;
-${NOISE}${PANORAMA}
+${NOISE}${DREAM}${PANORAMA}
 vec3 mirror(float az, float el, float lod) {
   vec3 c = textureLod(uPano, panorama(az, el, uSqueeze), lod).rgb;
   if (uSoft > .5) {            // smear upward, like a long exposure
@@ -72,7 +72,7 @@ vec3 mirror(float az, float el, float lod) {
     c += textureLod(uPano, panorama(az, el * 2.1 + .03, uSqueeze), lod + .5).rgb;
     c /= 3.;
   }
-  return c;
+  return c + blush(az * uSqueeze, el) * .8;
 }
 void main() {
   // Follow the view down to the ground. Positions handed over from the corners of so large a plane are
@@ -101,14 +101,14 @@ void main() {
   vec3 grain = mix(vec3(.62, .60, .66), vec3(.76, .74, .80), clamp(fbm(q * .35, 3) * 1.1 - .05, 0., 1.));
   grain *= 1. + (.42 * fine + .34 * coarse) * (1. - .55 * damp);
   vec3 sand = grain * (vec3(.115, .150, .275) + vec3(.30, .38, .58) * sun * 1.05) * (.66 + .44 * hollow);
-  sand += vec3(.60, .78, 1.) * smoothstep(.40, .5, fine) * sun * .30 * exp(-far / 7.) * (1. - damp);   // glinting grains
+  sand += vec3(1., .74, .92) * smoothstep(.40, .5, fine) * sun * .30 * exp(-far / 7.) * (1. - damp);   // glinting grains
   sand = mix(sand, vec3(.17, .20, .36), .45 * (1. - exp(-far / 90.)));
   // wet sand is darker, and shines more the flatter one looks at it
   float facing = pow(1. - clamp(el, 0., 1.), 4.);
   vec3 shine = mirror(az + slope.x * .1, el * .95 + .01 + .03 * fine, 3.6);
   sand = mix(sand, mix(sand * vec3(.60, .56, .57), shine, .16 + .50 * facing * smoothstep(.45, 1., damp)), damp * .95);
   float tent = exp(-dot(ground - uTent, ground - uTent) / 26.);
-  sand += vec3(1., .62, .22) * tent * uLamp * .60;
+  sand += vec3(1., .55, .42) * tent * uLamp * .60;
   vec2 sh = (ground.xz - uShadow.xy) / vec2(uShadow.z, uShadow.z * .42);
   float shade = uShadow.w * exp(-dot(sh, sh) * 1.5);
   sand *= 1. - shade * vec3(.62, .60, .50);
@@ -134,7 +134,7 @@ void main() {
   float path = exp(-pow(off / (.016 + .10 * el), 2.)) + .30 * exp(-pow(off / (.06 + .26 * el), 2.));
   // where a pixel covers several ripples, their glitter blends instead of breaking into blocks
   float ripple = r1.y * .7 + r2.x * .8 + r3.x * .5, blend = clamp(fwidth(ripple) * 1.5, 0., .5), glint = smoothstep(.02 - blend, .17 + blend, ripple);
-  sea += vec3(.55, .70, 1.) * path * (.40 + .30 * uBright) * mix(.62, .22 + 1.75 * glint, exp(-far / 120.)) * smoothstep(.62, .02, el);
+  sea += vec3(.92, .72, 1.) * path * (.40 + .30 * uBright) * mix(.62, .22 + 1.75 * glint, exp(-far / 120.)) * smoothstep(.62, .02, el);
   sea *= 1. - .45 * shade;
 
   // foam: a lacy edge, thin webs left behind it, and a line on each rolling wave
@@ -146,17 +146,17 @@ void main() {
   float foam = exp(-pow((d - .10) / (.13 * thin), 2.)) * (.55 + .55 * web)
     + smoothstep(.0, .2, d) * exp(-d / (.9 * thin)) * smoothstep(.30, .75, web * .75 + soft * .5) * .75
     + smoothstep(.03, .10, roll) * smoothstep(.30, .11, roll) * high * smoothstep(.42, .85, soft + .45 * web) * .85;
-  c = mix(c, (vec3(.42, .54, .80) * (.80 + .20 * web) + vec3(.02, .22, .40) * exp(-far / 26.)), clamp(foam, 0., .93) * smoothstep(-.25 * thin, .04, d) * exp(-far / 260.));
+  c = mix(c, (vec3(.62, .56, .84) * (.80 + .20 * web) + vec3(.16, .12, .30) * exp(-far / 26.)), clamp(foam, 0., .93) * smoothstep(-.25 * thin, .04, d) * exp(-far / 260.));
 
   // glowing plankton: a blue line that runs from the front of the beach to the mountains
   if (uWave > 0.) {
     float s = log(max(1., 8. - z)) / log(170.), head = .30 + uWave * 1.0, tail = head - s;
     float run = smoothstep(-.03, .02, tail) * exp(-max(tail, 0.) * 2.6) * smoothstep(1., .72, uWave);
-    c += vec3(.10, .62, 1.) * run * (1.25 * exp(-pow((d - .2) / (.24 * thin), 2.)) + .42 * exp(-pow((d - .2) / (1.15 * thin), 2.)));
+    c += vec3(.80, .46, 1.) * run * (1.25 * exp(-pow((d - .2) / (.24 * thin), 2.)) + .42 * exp(-pow((d - .2) / (1.15 * thin), 2.)));
   }
   vec3 air = textureLod(uPano, panorama(az, .002, uSqueeze), 1.).rgb;
   c = mix(c, air, .55 * smoothstep(250., 3500., far) * smoothstep(-.35, -.30, az * uSqueeze));
-  c = finish(c, uBright);
+  c = finish(dream(c), uBright);
   gl_FragColor = vec4(c + (hash(gl_FragCoord.xy) - .5) / 255., 1.);
 }
 `;

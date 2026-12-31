@@ -1,12 +1,12 @@
 /** The night sky, clouds, mountains, the far city and trees. They are one wide picture, painted by tools/paint-sky.ts. */
 import * as THREE from 'three';
-import { NOISE, PANORAMA } from './glsl';
+import { DREAM, NOISE, PANORAMA } from './glsl';
 
 const FULL = /* glsl */ `varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 1., 1.); }`;
 
 const DRAW = /* glsl */ `
 uniform sampler2D uPano; uniform float uSqueeze, uBright, uTime, uPulse, uStar; uniform vec2 uBeat; uniform vec3 uCorner[4]; varying vec2 vUv;
-${NOISE}${PANORAMA}
+${NOISE}${DREAM}${PANORAMA}
 /** Stars of one size, n of them to a radian; px is the angle one pixel covers. */
 float stars(vec2 at, float n, float share, float px) {
   vec2 g = at * n, c = floor(g); float r = hash(c + 3.);
@@ -36,13 +36,17 @@ void main() {
     vec2 at = vec2(az * cos(el * .8), el);
     if (thin > 0. && el > .01) {
       float field = stars(at, 34., .30, px) * 1.5 + stars(at + 3., 80., .34, px) * .85 + stars(at + 7., 170., .30, px) * .45;
-      c += vec3(.80, .89, 1.) * field * thin * smoothstep(.01, .16, el) * smoothstep(.035, .16, r) * (1. + .6 * uBright + .5 * uPulse);
+      c += mix(vec3(.76, .88, 1.), vec3(1., .80, .94), hash(floor(at * 34.) + 9.)) * field * thin * smoothstep(.01, .16, el) * smoothstep(.035, .16, r) * (1. + .6 * uBright + .5 * uPulse);
     }
+    // veils of rose and blue light, slowly changing places
+    float veil = fbm(vec2(az * 2.2 + uTime * .012, el * 5. - uTime * .008) + 3., 4), other = fbm(vec2(az * 2.6 - uTime * .010, el * 4.) + 21., 4);
+    c += open * smoothstep(.02, .20, el) * (vec3(.26, .09, .20) * smoothstep(.46, .78, veil) + vec3(.03, .15, .28) * smoothstep(.44, .80, other)) * (.75 + .25 * uPulse);
+    c += open * blush(az * uSqueeze, el);
     // a shooting star when the pistol is whole
     if (uStar > 0.) {
       vec2 way = normalize(vec2(-.88, -.30)), from = vec2(.34 / uSqueeze, .47) + way * uStar * .62, d = vec2(az, el) - from;
       float back = -dot(d, way), off = abs(dot(d, vec2(-way.y, way.x)));
-      c += vec3(.70, .88, 1.) * 1.6 * open * step(0., back) * exp(-back / .085) * exp(-pow(off / (px * 1.1 + .0011 * exp(-back / .03)), 2.)) * sin(3.1416 * uStar);
+      c += vec3(1., .80, .95) * 1.6 * open * step(0., back) * exp(-back / .085) * exp(-pow(off / (px * 1.1 + .0011 * exp(-back / .03)), 2.)) * sin(3.1416 * uStar);
     }
   }
   if (open < 1.) {
@@ -58,23 +62,27 @@ void main() {
     // mist rolls through the valleys, and thinly around the far peaks
     float puffs = fbm(vec2(x * .0085 - uTime * .035, y * .030 + metres * .004), 4);
     float low = exp(-pow((y - 20.) / 26., 2.)) * smoothstep(420., 900., metres), high = .55 * exp(-pow((y - 105.) / 24., 2.)) * smoothstep(900., 1500., metres);
-    vec3 mist = mix(vec3(.18, .26, .47), vec3(.36, .28, .46), smoothstep(-.35, .35, az * uSqueeze));
+    vec3 mist = mix(vec3(.30, .27, .54), vec3(.52, .32, .52), smoothstep(-.35, .35, az * uSqueeze));
     c = mix(c, mist, .72 * land * hill * (low + high) * smoothstep(.30, .66, puffs));
     // on every beat a band of blue light climbs from the shore to the peaks
     float rise = uBeat.x * 270. + 10., edge = (y + 22. * noise(vec2(x * .02, 4.)) - rise) / (9. + 26. * uBeat.x);
     float glow = uBeat.y * pow(1. - uBeat.x, 1.3) * exp(-edge * edge) * land * hill;
-    c += vec3(.12, .46, 1.) * glow * (.20 + 2.4 * dot(c, vec3(.33)));
+    c += vec3(.86, .40, .92) * glow * (.20 + 2.4 * dot(c, vec3(.33)));
     c *= 1. + .10 * uPulse * land * hill;
+    // the trees behind the beach are in blossom
+    float crown = land * step(metres, 262.) * smoothstep(.006, .020, el), tuft = fbm(vec2(az * uSqueeze * 120., el * 150.), 4);
+    vec3 blossom = mix(vec3(.26, .10, .30), vec3(1., .56, .76), smoothstep(.30, .62, tuft + 4. * (el - .030)));
+    c = mix(c, blossom, .90 * crown);
   }
   // the moon: a soft ring of light, and its dark seas
-  c += vec3(.42, .58, .95) * (.34 + .16 * uBright) * exp(-r * r / .0052) * mix(.25, 1., open) + vec3(.16, .24, .50) * (.20 + .14 * uBright) * exp(-r * r / .075);
+  c += vec3(.86, .60, .92) * (.34 + .16 * uBright) * exp(-r * r / .0052) * mix(.25, 1., open) + vec3(.42, .22, .48) * (.26 + .14 * uBright) * exp(-r * r / .075);
   if (r < .040) {
     vec2 m = s / .036;
     float seas = smoothstep(.40, .66, fbm(m * 1.7 + 4.2, 4)), craters = fbm(m * 6. + 9., 3);
-    vec3 moon = mix(vec3(1.02, 1.03, 1.06), vec3(.66, .71, .84), .85 * seas) * (.90 + .20 * craters) * (1. - .20 * dot(m, m));
+    vec3 moon = mix(vec3(1.08, 1.02, 1.02), vec3(.84, .70, .84), .85 * seas) * (.90 + .20 * craters) * (1. - .20 * dot(m, m));
     c = mix(c, moon * 1.10, open * smoothstep(.036 + px, .036 - px, r));
   }
-  c = finish(c, uBright);
+  c = finish(dream(c), uBright);
   gl_FragColor = vec4(c + (hash(gl_FragCoord.xy) - .5) / 255., 1.);
 }
 `;

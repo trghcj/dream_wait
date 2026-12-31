@@ -14,7 +14,7 @@ void main() {
   float k = smoothstep(0., .40, uDissolve - erodeAt(position));
   vec4 view = viewMatrix * vec4(whirlAt(position, dice, k), 1.);
   float glow = smoothstep(.0, .8, k);
-  vColor = mix(tint, mix(vec3(.16, .42, 1.), vec3(.70, .88, 1.), dice.x), .25 + .70 * glow);
+  vColor = mix(tint, mix(vec3(.62, .36, 1.), vec3(1., .78, .94), dice.x), .25 + .70 * glow);
   vAlpha = smoothstep(.0, .06, k) * mix(.9, .55, k);
   gl_Position = projectionMatrix * view;
   gl_PointSize = vAlpha > 0. ? uSize * (.55 + 1.1 * pow(dice.w, 5.) * 2.) / -view.z : 0.;
@@ -25,7 +25,7 @@ void main() {
   float t = uSplash * 1.9, a = 6.2832 * dice.x, out_ = .25 + 1.5 * dice.y * dice.y;
   vec3 p = vec3(-1.36, .02, 0.) + vec3(cos(a) * out_, 1.1 + 2.6 * dice.z * (1.2 - dice.y), sin(a) * out_ * .8) * t - vec3(0., 2.5 * t * t, 0.);
   vec4 view = viewMatrix * vec4(p, 1.);
-  vColor = mix(vec3(.26, .30, .48), vec3(.62, .74, 1.), dice.w);
+  vColor = mix(vec3(.36, .28, .50), vec3(.96, .76, 1.), dice.w);
   vAlpha = uSplash > 0. && p.y > 0. ? 1. - uSplash : 0.;
   gl_Position = projectionMatrix * view;
   gl_PointSize = vAlpha > 0. ? uSize * (.7 + 1.6 * dice.w * dice.w) / -view.z : 0.;
@@ -36,7 +36,7 @@ void main() {
   float t = uSpark, a = 6.2832 * dice.x, up = dice.y * 2. - 1., reach = (.35 + 1.5 * dice.z * dice.z) * (1. - exp(-4.5 * t));
   vec3 p = uFrom + vec3(cos(a) * sqrt(1. - up * up), up, sin(a) * sqrt(1. - up * up)) * reach - vec3(0., .9 * t * t, 0.);
   vec4 view = viewMatrix * vec4(p, 1.);
-  vColor = mix(vec3(.18, .50, 1.), vec3(.86, .95, 1.), dice.w);
+  vColor = mix(vec3(.86, .36, .82), vec3(1., .92, .97), dice.w);
   vAlpha = uSpark > 0. ? pow(1. - t, 1.6) : 0.;
   gl_Position = projectionMatrix * view;
   gl_PointSize = vAlpha > 0. ? uSize * (1.1 + 2.4 * dice.w * dice.w) / -view.z : 0.;
@@ -50,7 +50,7 @@ void main() {
   gl_FragColor = vec4(vColor, a);
 }`;
 
-const TINT = { gun: [0.45, 0.48, 0.50], dark: [0.30, 0.31, 0.33], olive: [0.52, 0.54, 0.34], oliveDark: [0.44, 0.45, 0.28], steel: [0.85, 0.86, 0.84], dot: [1, 0.85, 0.6] };
+const TINT = { gun: [0.45, 0.48, 0.50], dark: [0.30, 0.31, 0.33], olive: [0.72, 0.56, 0.74], oliveDark: [0.58, 0.44, 0.66], steel: [0.85, 0.86, 0.84], dot: [1, 0.85, 0.6] };
 
 /** Even random points on the surface of all parts, as flat arrays. */
 function sample(pieces: Piece[], count: number) {
@@ -90,7 +90,7 @@ export function createGrains(pieces: Piece[], pose: THREE.Matrix4) {
   const uniforms = { uDissolve: { value: 0 }, uTurn: { value: 0 }, uSplash: { value: 0 }, uSpark: { value: 0 }, uFrom: { value: new THREE.Vector3() }, uSize: { value: 1 }, uPose: { value: pose } };
   const make = (vertexShader: string) => new THREE.Points(new THREE.BufferGeometry(),
     new THREE.ShaderMaterial({ vertexShader, fragmentShader: FRAG, uniforms, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-  const butterflies = createButterflies({ uDissolve: uniforms.uDissolve, uTurn: uniforms.uTurn, uPose: uniforms.uPose });
+  const butterflies = createButterflies({ uDissolve: uniforms.uDissolve, uTurn: uniforms.uTurn, uPose: uniforms.uPose, uSize: uniforms.uSize });
   const sand = make(VERT), splash = make(SPLASH), sparks = make(SPARKS);
   for (const p of [sand, splash, sparks]) { p.frustumCulled = false; p.renderOrder = 5; }
   for (const [p, n] of [[splash, 2600], [sparks, 420]] as const) {
