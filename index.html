@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="A pistol breaks up into blue butterflies and assembles again over a moonlit beach, in time with your music.">
+<meta name="theme-color" content="#0a1024">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<title>Dreams wait</title>
+</head>
+<body>
+<canvas id="scene" role="img" aria-label="A camouflage pistol in the air over a moonlit beach, with blue butterflies, night flowers, mountains and a far city"></canvas>
+<img id="still" src="data:," alt="A camouflage pistol in the air over a moonlit beach, with blue butterflies, night flowers, mountains and a far city" hidden>
+<p id="unsupported" hidden>Your browser can't show the 3D scene. Try an up-to-date Chrome, Edge, Safari or Firefox.</p>
+<h1>Dreams wait</h1>
+
+<section id="music" aria-label="Music">
+  <div class="now">
+    <div class="line">
+      <button id="play" type="button" class="play" aria-label="Pause">
+        <svg class="when-paused" viewBox="0 0 22 24" width="22" height="24" aria-hidden="true"><path d="M3 2 20 12 3 22Z"/></svg>
+        <svg class="when-playing" viewBox="0 0 22 24" width="22" height="24" aria-hidden="true"><path d="M3 2h6v20H3zM13 2h6v20h-6z"/></svg>
+      </button>
+      <span id="song">No music yet</span>
+      <span id="bpm">66 BPM</span>
+      <button id="more" type="button" class="quiet" aria-expanded="true" aria-controls="settings">Hide</button>
+    </div>
+    <div id="beats" aria-hidden="true"></div>
+  </div>
+  <div id="settings">
+    <form id="add" class="add" novalidate>
+      <label for="link">Song name or audio link</label>
+      <div class="row">
+        <input id="link" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" placeholder="Search, or https://…/song.mp3">
+        <button id="go" type="submit" class="solid">Search</button>
+      </div>
+      <p id="message" role="status"></p>
+    </form>
+    <div class="tune">
+      <div class="slide"><label for="start">Start at</label><input id="start" type="range" min="0" max="240" step="1" value="0"><span id="start-text" class="value" aria-hidden="true">0:00</span></div>
+      <div class="slide"><label for="volume">Volume</label><input id="volume" type="range" min="0" max="100" step="1" value="80"><span id="volume-text" class="value" aria-hidden="true">80</span></div>
+      <div class="row">
+        <label class="file">Choose a file<input id="file" type="file" accept="audio/*"></label>
+        <button id="listen" type="button" hidden>Listen to a tab</button>
+        <button id="tap" type="button" disabled>Tap tempo</button>
+        <select id="quality" aria-label="Picture quality">
+          <option value="auto">Quality: auto</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option>
+        </select>
+      </div>
+    </div>
+    <div id="results" role="group" aria-label="Songs found" hidden>
+      <ul id="songs"></ul>
+      <p class="source"><span>Songs from <a href="https://audius.co" target="_blank" rel="noopener noreferrer">Audius</a></span><button id="close" type="button" class="quiet">Close results</button></p>
+    </div>
+  </div>
+</section>
+<audio id="audio" preload="auto"></audio>
+<script type="module" src="./src/main.ts"></script>
+</body>
+</html>

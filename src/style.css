@@ -1,0 +1,86 @@
+@font-face { font-family: Saira; src: url('/fonts/saira.woff2') format('woff2'); font-weight: 400 600; font-display: swap; }
+@font-face { font-family: 'Saira Stencil One'; src: url('/fonts/saira-stencil.woff2') format('woff2'); font-display: swap; }
+
+:root { --panel: #0a1024; --text: #e9eefc; --soft: #a9b5d6; --line: #6476a8; --amber: #6fb2ff; --glow: #c4e4ff; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #0b1230; color: var(--text); font: 400 15px/1.35 Saira, system-ui, sans-serif; }
+body.resting { cursor: none; }
+
+#scene, #still { display: block; position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+#unsupported { position: fixed; top: 64px; left: 16px; right: 16px; max-width: 460px; margin: 0; padding: 12px 16px; border-radius: 8px; background: var(--panel); }
+h1 { position: fixed; top: max(20px, env(safe-area-inset-top)); left: 24px; margin: 0; font: 400 24px/1 'Saira Stencil One', Saira, sans-serif; color: var(--text); pointer-events: none; }
+
+#music {
+  position: fixed; left: 50%; bottom: max(20px, env(safe-area-inset-bottom)); transform: translateX(-50%);
+  width: min(1160px, 100% - 32px); max-height: calc(100dvh - 24px); overflow: auto; padding: 18px 22px; border-radius: 10px;
+  background: var(--panel); display: grid; grid-template-columns: minmax(250px, 1fr) minmax(0, 2.5fr); gap: 14px 34px; align-items: start;
+}
+#music, h1 { transition: opacity .5s; }
+.resting #music, .resting h1 { opacity: 0; pointer-events: none; }
+#music.closed { grid-template-columns: 1fr; width: min(460px, 100% - 32px); }
+#music.closed #settings { display: none; }
+#settings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 34px; }
+
+.now { display: grid; gap: 14px; }
+.line { display: flex; align-items: center; gap: 12px; min-width: 0; }
+#song { flex: 1; min-width: 0; font-size: 17px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#bpm { color: var(--soft); white-space: nowrap; font-variant-numeric: tabular-nums; }
+#beats { display: flex; align-items: flex-end; gap: 4px; height: 24px; }
+#beats i { flex: 1; height: 10px; background: #38456f; }
+#beats i.snap { height: 24px; }
+#beats i.past { background: #4377d6; }
+#beats i.now { background: var(--glow); }
+
+button, .file, select, input[type=text] { min-height: 46px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: var(--text); font: 500 15px Saira, system-ui, sans-serif; }
+button, .file, select { padding: 0 14px; cursor: pointer; white-space: nowrap; }
+button:hover:enabled, .file:hover, select:hover { border-color: var(--glow); }
+button:disabled { color: #8d9abf; border-color: #2f3c66; cursor: default; }
+.play { flex: none; width: 52px; min-height: 52px; padding: 0; border: 0; background: var(--amber); display: grid; place-items: center; }
+.play:hover { background: var(--glow); }
+.play svg { fill: var(--panel); }
+.play:not(.on) .when-playing, .play.on .when-paused { display: none; }
+.quiet { padding: 0 10px; border-color: transparent; color: var(--soft); }
+.solid { background: var(--text); border-color: var(--text); color: var(--panel); }
+/* Safari ignores our background on its own menu style, so draw the arrow here */
+select { appearance: none; -webkit-appearance: none; padding: 0 22px 0 9px; background: linear-gradient(45deg, transparent 50%, var(--text) 50%) right 12px center / 6px 6px no-repeat, linear-gradient(-45deg, transparent 50%, var(--text) 50%) right 6px center / 6px 6px no-repeat, var(--panel); }
+
+.add { display: grid; gap: 6px; align-content: start; }
+.row { display: flex; gap: 8px; }
+label { font-size: 14px; font-weight: 500; }
+input[type=text] { flex: 1; min-width: 0; width: 100%; padding: 0 12px; background: #141c3a; font-size: 16px; font-weight: 400; }
+input::placeholder { color: #97a4c8; }
+#message { margin: 0; min-height: 36px; font-size: 13px; color: var(--soft); }
+#message.problem { color: #ffb494; }
+.slide { display: grid; grid-template-columns: 62px minmax(0, 1fr) 40px; gap: 10px; align-items: center; }
+input[type=range] { width: 100%; height: 44px; margin: 0; accent-color: var(--amber); }
+/* the songs found stand in for the sliders, so the bar stays small */
+#settings:has(#results:not([hidden])) .tune { display: none; }
+#results { min-width: 0; }
+#songs { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; max-height: 216px; overflow: auto; }
+#songs button { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; align-items: center; padding: 6px 14px; text-align: left; background: #141c3a; border-color: transparent; }
+#songs span { overflow: hidden; text-overflow: ellipsis; }
+#songs .by { grid-row: 2; font-size: 13px; font-weight: 400; color: var(--soft); }
+#songs .long { grid-area: 1 / 2 / 3 / 3; font-size: 14px; font-weight: 400; color: var(--soft); font-variant-numeric: tabular-nums; }
+.source { display: flex; justify-content: space-between; align-items: center; margin: 4px 0 0; font-size: 13px; color: var(--soft); }
+.source a { color: var(--text); }
+.value { text-align: right; font-size: 14px; color: var(--soft); font-variant-numeric: tabular-nums; }
+.tune .row > * { flex: 1 1 auto; min-width: 0; padding: 0 8px; }
+.tune .row:has(#listen:not([hidden])) { flex-wrap: wrap; }
+.tune .row:has(#listen:not([hidden])) > * { flex-basis: 40%; }
+input[type=range]:disabled { opacity: .45; }
+.file { position: relative; display: grid; place-items: center; overflow: hidden; }
+.file input { position: absolute; inset: 0; opacity: 0; font-size: 0; cursor: pointer; }
+:focus-visible, .file:has(:focus-visible) { outline: 3px solid var(--glow); outline-offset: 2px; }
+
+@media (max-width: 900px) {
+  #music, #settings { grid-template-columns: minmax(0, 1fr); }
+  #music { padding: 14px 16px; gap: 10px; bottom: max(8px, env(safe-area-inset-bottom)); width: calc(100% - 16px); }
+  #settings { gap: 4px; }
+  .tune .row > * { font-size: 14px; }
+}
+@media (max-width: 900px) and (max-height: 520px) and (orientation: landscape) {
+  #settings { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+  #beats { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { #music, h1 { transition: none; } }
